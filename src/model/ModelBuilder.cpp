@@ -216,9 +216,9 @@ void ModelBuilder::uploadModel(ModelAsset* model, const std::string& targetScene
 
     Mesh mesh = ModelUploader::uploadDecodedModel(device, assets, targetScene, decodedModel);
 
-    if (texture != -1) {
+    if (decodedModel.texture != -1) {
         Material mat;
-        mat.albedoTexture = texture;
+        mat.albedoTexture = decodedModel.texture;
         mesh.materials.push_back(mat);
     }
 
@@ -230,6 +230,7 @@ void ModelBuilder::uploadModel(ModelAsset* model, const std::string& targetScene
     }
 
     ModelUploader::uploadShaderMaterials(device, mesh);
+
     model->mesh = std::move(mesh);
     model->hasShadow = computeShadow;
     model->skeleton = std::move(decodedModel.skeleton);
