@@ -5,10 +5,24 @@
 
 #include "../base/Swap_chain.h"
 #include "../assetManager/AssetManager.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <memory>
+#include <stdexcept>
+#include <string>
+#include <vector>
+#include <glm/fwd.hpp>
+#include <imgui.h>
+#include "../assetManager/ModelManager.h"
+#include "../base/Buffer.h"
+#include "../base/descriptors.h"
+#include "../model/ModelAsset.h"
+#include <vulkan/vulkan_core.h>
 
 GameObject::id_t GameObjectFactory::nextId = 0;
 
-glm::mat4 TransformComponent::mat4() 
+glm::mat4 TransformComponent::mat4() const 
 {
     const float c3 = glm::cos(rotation.z);
     const float s3 = glm::sin(rotation.z);
@@ -38,7 +52,7 @@ glm::mat4 TransformComponent::mat4()
         {translation.x, translation.y, translation.z, 1.0f} };
 }
 
-glm::mat3 TransformComponent::normalMatrix()
+glm::mat3 TransformComponent::normalMatrix() const
 {
     const float c3 = glm::cos(rotation.z);
     const float s3 = glm::sin(rotation.z);

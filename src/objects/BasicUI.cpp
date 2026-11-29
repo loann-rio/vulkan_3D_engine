@@ -1,9 +1,6 @@
 #include "BasicUI.h"
 
-#include <glm/gtc/type_ptr.hpp>
 #include <iostream>
-
-#include "../Scene/SceneSaver.h"
 #include <cstdio>
 #include <iterator>
 #include <stdexcept>
@@ -14,6 +11,7 @@
 #include <GLFW/glfw3.h>
 
 #include <glm/fwd.hpp>
+#include <glm/gtc/type_ptr.hpp>
 
 #include <imgui_impl_glfw.h>
 #include <imgui_impl_vulkan.h>
@@ -23,6 +21,7 @@
 
 #include <vulkan/vulkan_core.h>
 
+#include "../Scene/SceneSaver.h"
 #include "../assetManager/AssetManager.h"
 #include "../base/Device.h"
 #include "../base/Frame_info.h"
@@ -325,7 +324,7 @@ void BasicUI::createObjWindow(ObjectManager* manager)
 
     if (ImGui::Button("create"))
     {
-        manager->loadObjectAsync(device, assets, path, pathTexture ? pathTexture : "textures/whiteTexture.jpg", TransformComponent{}, name);
+        manager->loadObjObject(device, assets, path, pathTexture ? pathTexture : "textures/whiteTexture.jpg", TransformComponent{}, name);
         show_create_go_window = false; 
       
     }
@@ -360,7 +359,7 @@ void BasicUI::createGLTFWindow(ObjectManager* manager)
 
     if (ImGui::Button("create"))
     {
-        manager->loadObjectAsync(device, assets, path, TransformComponent{}, name);
+        manager->loadGltfObject(device, assets, path, TransformComponent{}, name);
         show_create_go_window = false;
         //std::memset(path, 0, sizeof(path));
     }
@@ -439,15 +438,14 @@ void BasicUI::createCameraWindow(ObjectManager* manager, bool isSpotLight = fals
 
             spotLight->transform.color = color;
             spotLight->setName(name);
-
-            manager->pushGameObject(std::move(spotLight), selectedScene);
+            assets.gameObject(selectedScene).add(std::move(spotLight));
         }
         else {
             auto camera = GameObjectFactory::createGameObject<GameObjectCamera>(device, assets, fov, ar, .1f, 100.f);
 
             camera->setName(name);
 
-            manager->pushGameObject(std::move(camera), selectedScene);
+            assets.gameObject(selectedScene).add(std::move(camera));
         }
     }
 
@@ -481,7 +479,9 @@ void BasicUI::createEmptyObjectWindow(ObjectManager* manager)
         auto behavior = GameObjectBehavior::createBehaviorFromType(behaviorClass, device);
 		if (behavior) emptyObject->setAttachedClass(std::move(behavior));
 
-        manager->pushGameObject(std::move(emptyObject), selectedScene);
+        emptyObject->setup();
+        assets.gameObject(selectedScene).add(std::move(emptyObject));
+
         show_create_go_window = false;
     }
 

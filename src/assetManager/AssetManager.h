@@ -9,6 +9,7 @@
 #include <utility>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 struct Scene {
     std::unique_ptr<ModelManager> modelMgr;
@@ -76,6 +77,15 @@ public:
 
         scenes[sceneName] = std::move(newScene);
     };
+
+    std::vector<std::unique_ptr<ModelManager::UploadedModel>> uploadPendingModels() {
+        std::vector<std::unique_ptr<ModelManager::UploadedModel>> uploaded;
+        for (auto& [name, scene] : scenes) {
+            auto model = scene->modelMgr->uploadPendingModels();
+            if (model) uploaded.push_back(std::move(model));
+        }
+        return uploaded;
+    }
 
     bool hasScene(std::string nameScene) {
         return scenes.find(nameScene) == scenes.end();

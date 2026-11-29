@@ -81,6 +81,7 @@ public:
 	bool useAABB() const { return mesh.aabb.valid; }
 
 	bool hasShadow = true;
+	bool hasMesh = false;
 
 	Mesh mesh;
 	Skeleton skeleton;

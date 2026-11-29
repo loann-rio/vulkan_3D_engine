@@ -11,12 +11,17 @@
 #include <glm/detail/type_vec4.hpp>
 #include <glm/fwd.hpp>
 
+#include <vulkan/vulkan_core.h>
+
 #include <array>
 #include <memory>
 #include <vector>
 #include <unordered_map>
 #include <functional>
-#include <vulkan/vulkan_core.h>
+#include <cassert>
+#include <cstdint>
+#include <string>
+#include <utility>
 
 #define REGISTER_BEHAVIOR(T)                                \
     std::string getClassName() const override { return #T; }\
@@ -82,8 +87,8 @@ struct TransformComponent {
 	glm::vec3 rotation{};
 	glm::vec4 color{};
 
-	glm::mat4 mat4();
-	glm::mat3 normalMatrix();
+	glm::mat4 mat4() const;
+	glm::mat3 normalMatrix() const;
 };
 
 class GameObjectBehavior { 
@@ -188,7 +193,7 @@ protected:
 class GameObjectCamera : public GameObject { 
 
 public:
-	GameObjectCamera(id_t id, Device& device, AssetManager& assets, float fov, float aspect_ratio, float nearClip, float farClip)
+	GameObjectCamera(id_t id, Device& device, AssetManager& assets, float fov = glm::radians(50.0f), float aspect_ratio = 1.f, float nearClip = 0.1f, float farClip = 100.f)
 		: GameObject(id, device, assets), _fov(fov), _aspect_ratio(aspect_ratio), _nearClip(nearClip), _farClip(farClip) { 
 		camera = std::make_unique<Camera>(aspect_ratio);
 		camera->setPerspectiveProjection(fov, aspect_ratio, nearClip, farClip);

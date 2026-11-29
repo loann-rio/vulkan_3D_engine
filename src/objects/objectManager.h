@@ -1,35 +1,20 @@
 #pragma once
 
 #include <vector>
-#include <future>
 #include <cstdint>
 #include <memory>
 #include <string>
 #include <../json.hpp>
 
-#include "GameObject.h"
-
-#include "../assetManager/ModelManager.h"
-#include "../assetManager/AssetManager.h"
-#include "../model/ModelAsset.h"
-#include "../base/descriptors.h"
-#include "../base/Device.h"
-
 using json = nlohmann::json;
 
 class GameObject;
-
-/// <summary>
-/// Represents a future game object with associated model information and instances.
-/// </summary>
-struct futureObject {
-    ModelType type;
-    GameObject::id_t id; 
-    std::vector<ModelInstance> instances{};
-    bool saveable = true;
-    ModelManager::ModelID modelID;
-    std::string targetScene;
-}; 
+class Device;
+class AssetManager;
+class ModelAsset;
+class DescriptorPool;
+struct TransformComponent;
+enum class PrimitivesModelType;
 
 struct ComputeObject {
     bool enable{ false };
@@ -48,20 +33,15 @@ public:
     ObjectManager& operator=(const ObjectManager&) = delete;
 
     ObjectManager(Device& device, AssetManager& assetManager);
-
     ~ObjectManager() { globalPool = nullptr; }
 	
 	void loadHardcodedObjects(); 
 	void updateObjectManager();
-    void pushGameObject(std::unique_ptr<GameObject> gameObject, const std::string& targetScene = "");
 
 	void createPrimitive(PrimitivesModelType type, int detail, TransformComponent transform, const std::string& name = "", const std::string& filePathTexture = "", const std::string& targetScene = "");
 
-    void loadObjectAsync(Device& device, AssetManager& assets, const std::string& filePath, TransformComponent transform, const std::string& name = "", const std::string& targetScene = "");
-    void loadObjectAsync(Device& device, AssetManager& assets, const std::string& filePath, const std::string filePathTexture, TransformComponent transform, const std::string& name = "", const std::string& targetScene = "");
-
-    void pushFuture(std::future<std::vector<futureObject>> futures);
-
+    void loadGltfObject(Device& device, AssetManager& assets, const std::string& filePath, TransformComponent transform, const std::string& name = "", const std::string& targetScene = "");
+    void loadObjObject(Device& device, AssetManager& assets, const std::string& filePath, const std::string filePathTexture, TransformComponent transform, const std::string& name = "", const std::string& targetScene = "");
 
     void requestSwitchScene(std::string newScene) { newSceneName = newScene; }
     DescriptorPool* getPool() const { return globalPool.get(); }
@@ -79,8 +59,6 @@ private:
 
     Device& device;
     AssetManager& assetManager;
-
-    std::vector<std::future<std::vector<futureObject>>> futureGameObjectslist;
 
     std::unique_ptr<DescriptorPool> globalPool{};    
 };

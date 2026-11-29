@@ -1,6 +1,7 @@
 #pragma once
 
 #include <unordered_map>
+#include <atomic>
 #include <mutex>
 #include <cstdint>
 #include <memory>
@@ -8,15 +9,20 @@
 #include <glm/fwd.hpp>
 
 #include "../model/ModelAsset.h"
+#include <queue>
 
 
-class ModelBuilder;
+#include "../model/ModelBuilder.h"
+#include <vector>
+#include <utility>
 
 struct ModelInstance {
     glm::vec4 position;
     glm::vec4 rotation;
     glm::vec4 scale;
 };
+
+class ThreadPool;
 
 class ModelManager {
 
@@ -28,9 +34,15 @@ class ModelManager {
 public:
     using ModelID = uint64_t;
 
+    struct UploadedModel {
+        ModelAsset* model;
+        std::string targetScene;
+        ModelID key;
+    };
+
     explicit ModelManager();
 
-    ModelID create(ModelBuilder& builder);
+    ModelID create(ModelBuilder& builder, ThreadPool& pool);
     ModelAsset* get(const ModelID id) const;
 
     void remove(const ModelID id);
@@ -38,9 +50,26 @@ public:
 
     void setCurrentTargetScene(const std::string& sceneName) { currentTargetScene = sceneName; }
 
+    std::unique_ptr<UploadedModel> uploadPendingModels();
+
 private:
-    std::mutex mutex;
+
+    struct ModelToBeUploaded {
+        ModelToBeUploaded(ModelBuilder&& builder, std::string targetScene, ModelID key)
+            : builder(std::move(builder)), targetScene(std::move(targetScene)), key(key) {}
+
+        ModelBuilder builder;
+        std::string targetScene;
+        ModelManager::ModelID key;
+
+        std::atomic<bool> isDecoded{ false };
+        std::atomic<bool> buildFailed{ false };
+    };
+
+    mutable std::mutex mutex;
     std::unordered_map<size_t, CacheEntry> cache;
+
+    std::queue<std::shared_ptr<ModelToBeUploaded>> modelsToBeUploaded{};
 
     std::string currentTargetScene = "default";
 };

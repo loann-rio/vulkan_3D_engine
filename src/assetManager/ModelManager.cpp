@@ -2,53 +2,62 @@
 
 #include "../model/ModelAsset.h"
 #include "../model/ModelBuilder.h"
+#include "ThreadPool.h"
 
 #include <mutex>
 #include <memory>
 #include <utility>
 #include <unordered_map>
-#include <string>
+#include <queue>
+
+
 
 ModelManager::ModelManager()
 {
     cache = std::unordered_map<size_t, CacheEntry>{};
 }
 
-ModelManager::ModelID ModelManager::create(ModelBuilder& builder)
+ModelManager::ModelID ModelManager::create(ModelBuilder& builder, ThreadPool& pool)
 {
-    
-
-    // time hashing process
     ModelManager::ModelID key = builder.hash();
 
-    auto it = cache.find(key);
-    if (it != cache.end()) {
-        it->second.refCount++;
-        return key;
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        auto it = cache.find(key);
+        if (it != cache.end()) {
+            it->second.refCount++;
+            return key;
+        }
     }
 
-    std::unique_ptr<ModelAsset> model = builder.build(currentTargetScene);
+    auto pending = std::make_shared<ModelToBeUploaded>(std::move(builder), currentTargetScene, key);
 
-    if (!model) {
-        return 0; // failed to build model
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        cache[key] = { std::make_unique<ModelAsset>(), 1 };
+        modelsToBeUploaded.push(pending);
     }
-    
-    // lock for thread safety
-    std::lock_guard<std::mutex> lock(mutex);
-    
-    cache[key] = { std::move(model), 1 };
+
+    pool.enqueue([pending] {
+        if (pending->builder.decodeModel())
+            pending->isDecoded.store(true, std::memory_order_release);
+        else
+            pending->buildFailed.store(true, std::memory_order_release);
+    }, TaskPriority::Normal);
 
     return key;
 }
 
 ModelAsset* ModelManager::get(const ModelID id) const
 {
+    std::lock_guard<std::mutex> lock(mutex);
     auto it = cache.find(id);
     return (it != cache.end()) ? it->second.model.get() : nullptr;
 }
 
 void ModelManager::remove(const ModelID id)
 {
+    std::lock_guard<std::mutex> lock(mutex);
     auto it = cache.find(id);
     if (it == cache.end())
         return; // unknown ID
@@ -61,5 +70,44 @@ void ModelManager::remove(const ModelID id)
 
 void ModelManager::removeAll()
 {
+    std::lock_guard<std::mutex> lock(mutex);
     cache.clear();
+}
+
+std::unique_ptr<ModelManager::UploadedModel> ModelManager::uploadPendingModels()
+{
+    if (modelsToBeUploaded.empty()) return nullptr;
+
+
+    // grab val
+    std::shared_ptr<ModelToBeUploaded> pending;
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        pending = std::move(modelsToBeUploaded.front());
+        modelsToBeUploaded.pop();
+    }
+    
+    // failed
+    if (pending->buildFailed.load(std::memory_order_acquire))
+    {
+        remove(pending->key);
+        return nullptr;
+    }
+
+    // not finished
+    if (!pending->isDecoded.load(std::memory_order_acquire))
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        modelsToBeUploaded.push(std::move(pending));
+        return nullptr;
+    }
+
+    // upload
+    if (auto asset = get(pending->key))
+    {
+        pending->builder.uploadModel(asset, pending->targetScene);
+        return std::make_unique<ModelManager::UploadedModel>(ModelManager::UploadedModel{ asset, pending->targetScene, pending->key });
+    }
+
+    return nullptr;
 }

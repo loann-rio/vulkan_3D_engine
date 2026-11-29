@@ -23,6 +23,7 @@
 #include <GLFW/glfw3.h>
 #include "objects/objectManager.h"
 #include "render/RenderPasses/DepthPass.h"
+#include <utility>
 
 Engine::Engine() { 
     objectManager.loadHardcodedObjects(); 
@@ -62,21 +63,12 @@ void Engine::run()
 
         assetManager.gameObject().update(frameTime);        
 
-        // update camera
         auto camera = dynamic_cast<GameObjectCamera*>(assetManager.gameObject().findByName(objectManager.mainCamera));
 
         if (!camera) {
-            auto camera = GameObjectFactory::createGameObject<GameObjectCamera>(
-                device,
-                assetManager,
-                glm::radians(50.0f),
-                1.0f,
-                0.1f,
-                100.0f
-            );
-
+            auto camera = GameObjectFactory::createGameObject<GameObjectCamera>(device, assetManager);
             camera->setName("mainCamera");
-            objectManager.pushGameObject(std::move(camera), objectManager.currentScene);   
+            assetManager.gameObject(objectManager.currentScene).add(std::move(camera));
         }
 
         {
@@ -94,7 +86,6 @@ void Engine::run()
             ubo.lightPos = glm::vec3(camera->getTransformMat()[3]);
         }
 
-        // update pointLight 
         {
             std::vector<GameObjectPointLight*> pointLigths = assetManager.gameObject().getByType<GameObjectPointLight>();
 
@@ -143,7 +134,6 @@ void Engine::run()
             camera->getFrustumPlanes(),
         };
 
-        /////// render frame ///////
         renderer.renderFrame(frameInfo, objectManager);
 	}
 

@@ -139,19 +139,7 @@ uint64_t ModelBuilder::hash() const
     return h;
 }
 
-std::unique_ptr<ModelAsset> ModelBuilder::build(const std::string& targetScene)
-{
-    if (!decodeModel())
-        return nullptr;
-    
-    std::unique_ptr<ModelAsset> fullModel = std::make_unique<ModelAsset>();
-
-    uploadModel(fullModel.get(), targetScene);
-
-    return fullModel;
-}
-
-DecodedModel ModelBuilder::decodeObj()
+DecodedModel ModelBuilder::decodeObj() const
 {
     if (modelPath == "") {
         throw std::runtime_error("path cannot be empty for obj");
@@ -165,11 +153,11 @@ DecodedModel ModelBuilder::decodeObj()
     return decoder.decode(modelPath);
 }
 
-DecodedModel ModelBuilder::decodeGlTF()
+DecodedModel ModelBuilder::decodeGlTF() const
 {
 
     if (modelPath == "") {
-        throw std::runtime_error("path cannot be empty for obj");
+        throw std::runtime_error("path cannot be empty for gltf");
     }
 
     GlTFModelDecoder decoder;
@@ -189,15 +177,13 @@ bool ModelBuilder::decodeModel()
                 decodedModel = std::move(decodeGlTF());
                 decodedModel.texture = texture;
                 return true;
-
             case ModelBuilder::SourceType::Obj:
                 decodedModel = std::move(decodeObj());
                 decodedModel.texture = texture;
                 return true;
-
 			case ModelBuilder::SourceType::Decoded:
+                decodedModel.texture = texture;
                 return true;
-
             case ModelBuilder::SourceType::None:
             default:
                 throw std::runtime_error("no suported file provided");
@@ -229,9 +215,12 @@ void ModelBuilder::uploadModel(ModelAsset* model, const std::string& targetScene
         mesh.materials.push_back(mat);
     }
 
-    ModelUploader::uploadShaderMaterials(device, mesh);
+    if (source == ModelBuilder::SourceType::GlTF)
+        ModelUploader::uploadShaderMaterials(device, mesh);
 
     model->mesh = std::move(mesh);
+    model->hasMesh = true;
+
     model->hasShadow = computeShadow;
     model->skeleton = std::move(decodedModel.skeleton);
 }

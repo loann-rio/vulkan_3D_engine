@@ -39,7 +39,7 @@ void ObjectManager::loadHardcodedObjects()
         auto texture = assetManager.textures().create(textureBuilder.fromFile("assets/skybox/cubemap_space.ktx").asCubemap());
         
         ModelBuilder builder(device, assetManager);
-        ModelManager::ModelID modelId = assetManager.models().create(builder.fromFile("assets/model/cube.obj").withTexture(texture));
+        ModelManager::ModelID modelId = assetManager.models().create(builder.fromFile("assets/model/cube.obj").withTexture(texture), assetManager.threads());
 
         if (modelId)
         {
@@ -72,10 +72,10 @@ void ObjectManager::loadHardcodedObjects()
         auto texture = assetManager.textures().create(TextureBuilder(device).fromFile("assets/textures/whiteTexture.jpg"));
         auto textureGrass = assetManager.textures().create(TextureBuilder(device).fromFile("assets/textures/GrassBillboard.png"));
 
-        ModelManager::ModelID grassLod1 = assetManager.models().create(ModelBuilder(device, assetManager).fromFile("assets/model/grassLOD/grassLod1.obj").withShadow(false).withTexture(texture));
-        ModelManager::ModelID grassLod2 = assetManager.models().create(ModelBuilder(device, assetManager).fromFile("assets/model/grassLOD/grassLod2.obj").withShadow(false).withTexture(texture));
-        ModelManager::ModelID grassLod3 = assetManager.models().create(ModelBuilder(device, assetManager).fromFile("assets/model/grassLOD/grassLod3.obj").withShadow(false).withTexture(texture));
-        ModelManager::ModelID grassLod4 = assetManager.models().create(ModelBuilder(device, assetManager).fromFile("assets/model/grassLOD/grassLod4.obj").withShadow(false).withTexture(textureGrass));
+        ModelManager::ModelID grassLod1 = assetManager.models().create(ModelBuilder(device, assetManager).fromFile("assets/model/grassLOD/grassLod1.obj").withShadow(false).withTexture(texture), assetManager.threads());
+        ModelManager::ModelID grassLod2 = assetManager.models().create(ModelBuilder(device, assetManager).fromFile("assets/model/grassLOD/grassLod2.obj").withShadow(false).withTexture(texture), assetManager.threads());
+        ModelManager::ModelID grassLod3 = assetManager.models().create(ModelBuilder(device, assetManager).fromFile("assets/model/grassLOD/grassLod3.obj").withShadow(false).withTexture(texture), assetManager.threads());
+        ModelManager::ModelID grassLod4 = assetManager.models().create(ModelBuilder(device, assetManager).fromFile("assets/model/grassLOD/grassLod4.obj").withShadow(false).withTexture(textureGrass), assetManager.threads());
 
         createDescriptorSet(assetManager.models().get(grassLod1), currentScene);
         createDescriptorSet(assetManager.models().get(grassLod2), currentScene);
@@ -108,7 +108,7 @@ void ObjectManager::loadHardcodedObjects()
 
     {
         ModelBuilder builder(device, assetManager);
-        ModelManager::ModelID id = assetManager.models(currentScene).create(builder.fromFile("assets/model/2.0/DamagedHelmet/glTF/DamagedHelmet.gltf"));
+        ModelManager::ModelID id = assetManager.models(currentScene).create(builder.fromFile("assets/model/2.0/DamagedHelmet/glTF/DamagedHelmet.gltf"), assetManager.threads());
 
         if (id)
         {
@@ -131,7 +131,7 @@ void ObjectManager::loadHardcodedObjects()
 
     {
         ModelBuilder builder(device, assetManager);
-        ModelManager::ModelID id = assetManager.models().create(builder.fromFile("assets/model/people/UAL1_Standard.glb"));
+        ModelManager::ModelID id = assetManager.models().create(builder.fromFile("assets/model/people/UAL1_Standard.glb"), assetManager.threads());
 
         if (id)
         {
@@ -183,99 +183,53 @@ void ObjectManager::createPrimitive(PrimitivesModelType type, int detail, Transf
 	gameObject->primitiveLOD = detail;
 	gameObject->texturePath = filePathTexture;
 
-    GameObject::id_t id = gameObject->getId();
-
-    //pushGameObject(std::move(gameObject));
-    assetManager.gameObject(targetScene).add(std::move(gameObject));
-    pushFuture(std::async(std::launch::async, [this, id, type, detail, filePathTexture, targetScene]() mutable {
-        std::string scene = targetScene;
+    gameObject->createPoseResources(*globalPool);
+    gameObject->show = true;
         
-        ModelManager::ModelID modelID = 0;
+    ModelManager::ModelID modelID = 0;
+    std::string scene = targetScene;
 
-        switch (type) {
-        case PrimitivesModelType::PLANE:
-            modelID = PrebuiltModel::createPlane(
-                this->device,
-                this->assetManager,
-                scene,
-                detail,
-                1,
-                { 1, 1, 1 },
-                filePathTexture.empty() ? "assets/textures/whiteTexture.jpg" : filePathTexture,
-                20
-            );
-            break;
-        case PrimitivesModelType::CUBE:
-            break;
-        case PrimitivesModelType::SPHERE:
-            break;
-        case PrimitivesModelType::CYLINDER:
-            break;
-        case PrimitivesModelType::CONE:
-            break;
-        default:
-            std::cerr << "Unknown primitive type\n";
-            break;
-        }
+    switch (type) {
+    case PrimitivesModelType::PLANE:
+        modelID = PrebuiltModel::createPlane(
+            this->device,
+            this->assetManager,
+            scene,
+            detail,
+            1,
+            { 1, 1, 1 },
+            filePathTexture.empty() ? "assets/textures/whiteTexture.jpg" : filePathTexture,
+            20
+        );
+        break;
+    case PrimitivesModelType::CUBE:
+    case PrimitivesModelType::SPHERE:
+    case PrimitivesModelType::CYLINDER:
+    case PrimitivesModelType::CONE:
+    default:
+        std::cerr << "Unknown primitive type\n";
+        break;
+    }
 
-        return std::vector<futureObject>{
-            futureObject{
-                modelID ? ModelType::OBJ_MODEL : ModelType::UNDEFINED_MODEL,
-                id,
-                {},
-                true,
-                modelID,
-                targetScene
-            }
-        };
-     }));
+    gameObject->setModel(modelID);
+    assetManager.gameObject(targetScene).add(std::move(gameObject));
 }
 
     /////// add objects ///////
 
-void ObjectManager::pushFuture(std::future<std::vector<futureObject>> futures)
-{
-    futureGameObjectslist.push_back(std::move(futures));
-}
-
-/// <summary>
-/// take the loaded model from the future and put it in a game object
-/// </summary>
-/// <param name="pool">global model pool</param>
 void ObjectManager::updateObjectManager()
 {
+    auto uploadedModels = assetManager.uploadPendingModels();
+    for (std::unique_ptr<ModelManager::UploadedModel>& model : uploadedModels) {
+        createDescriptorSet(model->model, model->targetScene);
 
-    // load futures
-    auto it = futureGameObjectslist.begin();
-    while (it != futureGameObjectslist.end()) { // iter over futures
-        if (it->wait_for(std::chrono::seconds(0)) != std::future_status::ready) { // check if future is ready
-            ++it;
-            continue;
-        }
-            
-        // iter over models in future
-        for (futureObject object : it->get()) { 
-            if (object.type == ModelType::UNDEFINED_MODEL) 
+        for (auto* gameObject : assetManager.gameObject(model->targetScene).getByType<GameObjectModel>()) {
+            if (gameObject->lodModelAssets.empty() || gameObject->lodModelAssets[0] != model->key)
                 continue;
-
-            // get gameobject
-            auto* gameObject = dynamic_cast<GameObjectModel*>(assetManager.gameObject(object.targetScene).find(object.id));
-
-            if (!gameObject || !object.modelID)
+            if (gameObject->getPoseDescriptorSet(0) != VK_NULL_HANDLE)
                 continue;
-
-            if (object.instances.size() > 0)
-                gameObject->setMultipleInstances(object.instances);
-            
-            createDescriptorSet(assetManager.models(object.targetScene).get(object.modelID), object.targetScene);
-
-            gameObject->setModel(object.modelID);
-            gameObject->setModelType(object.type);
             gameObject->createPoseResources(*globalPool);
-            gameObject->show = true;
         }
-
-        it = futureGameObjectslist.erase(it); // remove from futures
     }
 
     // switch scene if requested
@@ -287,36 +241,26 @@ void ObjectManager::updateObjectManager()
     }
 }
 
-void ObjectManager::pushGameObject(std::unique_ptr<GameObject> gameObject, const std::string& targetScene)
-{
-    GameObject::id_t id = gameObject->getId();
-    std::string name = gameObject->getName();
-    std::type_index type = typeid(*gameObject);
-
-    gameObject->setup();
-
-    assetManager.gameObject(targetScene).add(std::move(gameObject));
-}
-
-void ObjectManager::loadObjectAsync(Device& device, AssetManager& assets, const std::string& filePath, TransformComponent transform, const std::string& name, const std::string& targetScene)
+void ObjectManager::loadGltfObject(Device& device, AssetManager& assets, const std::string& filePath, TransformComponent transform, const std::string& name, const std::string& targetScene)
 {
     auto gameObject = GameObjectFactory::createGameObject<GameObjectModel>(device, assetManager);
     gameObject->transform = transform; 
     gameObject->setName(name.empty() ? filePath : name);
     gameObject->modelPath = filePath;
-    GameObject::id_t id = gameObject->getId(); 
+    gameObject->setModelType(ModelType::GLTF_MODEL);
 
-    pushGameObject(std::move(gameObject), targetScene);
+    ModelBuilder builder(device, assets);
+    ModelManager::ModelID modelId = assets.models(targetScene).create(builder.fromFile(filePath), assets.threads());
+    
+    gameObject->setModel(modelId);
+    gameObject->createPoseResources(*globalPool);
+    gameObject->show = true;
+    gameObject->setup();
+    assets.gameObject(targetScene).add(std::move(gameObject));
 
-    pushFuture(std::async(std::launch::async, [filePath, &device, &assets, id, targetScene]() {
-        ModelBuilder builder(device, assets);
-        ModelManager::ModelID modelId = assets.models(targetScene).create(builder.fromFile(filePath));
-
-        return std::vector<futureObject>{ futureObject{ modelId ? ModelType::GLTF_MODEL : ModelType::UNDEFINED_MODEL, id, { }, true, modelId, targetScene } };
-        }));
 }
 
-void ObjectManager::loadObjectAsync(Device& device, AssetManager& assets, const std::string& filePath, const std::string filePathTexture, TransformComponent transform, const std::string& name, const std::string& targetScene)
+void ObjectManager::loadObjObject(Device& device, AssetManager& assets, const std::string& filePath, const std::string filePathTexture, TransformComponent transform, const std::string& name, const std::string& targetScene)
 {
     auto gameObject = GameObjectFactory::createGameObject<GameObjectModel>(device, assets);
     gameObject->transform = transform;  
@@ -325,21 +269,20 @@ void ObjectManager::loadObjectAsync(Device& device, AssetManager& assets, const 
     gameObject->modelPath = filePath;
     gameObject->texturePath = filePathTexture;
     
-    GameObject::id_t id = gameObject->getId();
+    gameObject->setModelType(ModelType::OBJ_MODEL);
 
-    pushGameObject(std::move(gameObject), targetScene); 
+    TextureBuilder textureBuilder(device);
+    auto texture = assets.textures(targetScene).create(textureBuilder.fromFile(filePathTexture));
 
-    pushFuture( std::async(std::launch::async, [filePath, filePathTexture, &device, &assets, id, targetScene]()
-        {
-            TextureBuilder textureBuilder(device);
-            auto texture = assets.textures(targetScene).create(textureBuilder.fromFile(filePathTexture));
+    ModelBuilder builder(device, assets);
+    ModelManager::ModelID modelId = assets.models(targetScene).create(builder.fromFile(filePath).withTexture(texture), assets.threads());
 
-            ModelBuilder builder(device, assets);
-            ModelManager::ModelID modelId = assets.models(targetScene).create(builder.fromFile(filePath).withTexture(texture));
+    gameObject->setModel(modelId);
+    gameObject->createPoseResources(*globalPool);
+    gameObject->show = true;
 
-            return std::vector<futureObject> {futureObject{ modelId ? ModelType::OBJ_MODEL : ModelType::UNDEFINED_MODEL, id, {}, true, modelId, targetScene }};
-        }) 
-     );
+    gameObject->setup();
+    assets.gameObject(targetScene).add(std::move(gameObject));
 }
 
 ObjectManager::ObjectManager(Device& device, AssetManager& assetManager) : device{ device }, assetManager{ assetManager }

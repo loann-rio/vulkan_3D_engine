@@ -5,6 +5,8 @@
 
 #include <cassert>
 #include <stdexcept>
+#include <cstdint>
+#include <vulkan/vulkan_core.h>
 
 FrameRenderer::FrameRenderer(Device& device, Swap_chain* swapchain) : swapchain{swapchain}, device{device}
 {

@@ -375,18 +375,20 @@ void RenderSystem::renderGameObjects(VkCommandBuffer& commandBuffer, FrameInfo& 
 	
 	for (auto& obj : frameInfo.listGameObjects)
 	{
-		if (!obj->show || obj->toBeRemoved)
-			continue;
-
-		if (obj->getModelType() != modelType || obj->getModelSubType() != modelSubType)
-			continue;
-
-		if (!obj->lodModelAssets.size())
+		if (
+			!obj->show || 
+			obj->toBeRemoved || 
+			obj->getModelType() != modelType || 
+			obj->getModelSubType() != modelSubType || 
+			!obj->lodModelAssets.size())
 			continue;
 
 		auto modelAsset = assets.models().get(obj->lodModelAssets[0]);
 				
-		if (obj->hasCpuCulling() && modelAsset->useAABB() && !Camera::isAABBinFrustrum(modelAsset->getAABB(obj->getTransformMat()), frustrumPlanes))
+		if (!modelAsset || !modelAsset->hasMesh || (
+			obj->hasCpuCulling() &&
+			modelAsset->useAABB() && 
+			!Camera::isAABBinFrustrum(modelAsset->getAABB(obj->getTransformMat()), frustrumPlanes)))
 			continue;
 
 		bindModel(commandBuffer, modelAsset, *obj, frameInfo.frameIndex);
@@ -414,18 +416,21 @@ void RenderSystem::renderGameObjectsDepth(VkCommandBuffer& commandBuffer, FrameI
 
 	for (auto obj : frameInfo.listGameObjects)
 	{
-		if (!obj->show ||
+		if (
+			!obj->show ||
 			obj->toBeRemoved ||
 			obj->getModelType() != modelType ||
 			obj->getModelSubType() != modelSubType ||
-			!obj->lodModelAssets.size())
+			!obj->lodModelAssets.size()
+			)
 			continue;
 
 		auto modelAsset = assets.models().get(obj->lodModelAssets[0]);
 
-		if (obj->hasCpuCulling() &&
+		if (!modelAsset || !modelAsset->hasMesh ||
+			(obj->hasCpuCulling() &&
 			modelAsset->useAABB() &&
-			!Camera::isAABBinFrustrum(modelAsset->getAABB(obj->getTransformMat()), frameInfo.listFrustrumPlanes[lightIndex]))
+			!Camera::isAABBinFrustrum(modelAsset->getAABB(obj->getTransformMat()), frameInfo.listFrustrumPlanes[lightIndex])))
 			continue;
 
 		bindModel(commandBuffer, modelAsset, *obj, frameInfo.frameIndex);

@@ -127,7 +127,7 @@ std::unique_ptr<Buffer> ModelUploader::createIndexBuffers(Device& device, const 
 
 void ModelUploader::uploadShaderMaterials(Device& device, Mesh& mesh)
 {
-	if (mesh.materials.size() == 0) return
+	if (mesh.materials.size() == 0) return;
 
 	mesh.textures.clear();
 

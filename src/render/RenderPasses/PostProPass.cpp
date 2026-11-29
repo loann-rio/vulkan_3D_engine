@@ -1,7 +1,33 @@
 #include "PostProPass.h"
 
+#include "BaseRenderPass.h"
+
 #include "../GlobalRenderSystemBuilder.h"
 #include "../../model/Vertex/ObjVertexData.h"
+#include "../../assetManager/AssetManager.h"
+#include "../../objects/GameObject.h"
+#include "../../objects/objectManager.h"
+#include "../../base/Device.h"
+#include "../../base/Swap_chain.h"
+#include "../../base/descriptors.h"
+#include "../../base/Frame_info.h"
+
+#include <array>
+#include <cstdint>
+#include <stdexcept>
+#include <glm/fwd.hpp>
+#include <vulkan/vulkan_core.h>
+
+
+PostProPass::PostProPass(Device& device_, AssetManager& assets_, Swap_chain* swapchain) : BaseRenderPass(device_, assets_)
+{
+    createRenderPass(
+        swapchain->getSwapChainImageFormat(),
+        swapchain->getSwapChainDepthFormat()
+    );
+
+    createRenderSystems();
+}
 
 void PostProPass::recordPass(ObjectManager& objectManager, FrameInfo& frameInfo, VkCommandBuffer& commandBuffer)
 {

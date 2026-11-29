@@ -4,7 +4,11 @@
 #include "../objects/GameObject.h"
 #include "../objects/objectManager.h"
 
-#include <vulkan/vulkan.h>
+#include <array>
+#include <cstdint>
+#include <vector>
+#include <glm/fwd.hpp>
+#include <vulkan/vulkan_core.h>
 
 constexpr uint32_t MAX_LIGHT = 10;
 constexpr uint32_t MAX_SPOTLIGHT = 4;

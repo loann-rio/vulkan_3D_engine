@@ -36,11 +36,8 @@ private:
     //// Hash for caching ////
     uint64_t hash() const;
 
-    //// Build ////
-    std::unique_ptr<ModelAsset> build(const std::string& targetScene);
-    
-    DecodedModel decodeObj();
-    DecodedModel decodeGlTF();
+    DecodedModel decodeObj() const;
+    DecodedModel decodeGlTF() const;
 
     bool decodeModel();
     void uploadModel(ModelAsset* model, const std::string& targetScene);

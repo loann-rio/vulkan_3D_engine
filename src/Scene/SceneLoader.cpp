@@ -1,10 +1,16 @@
 #include "SceneLoader.h"
-#include "../objects/objectManager.h"
 
+#include "../objects/objectManager.h"
 #include "../../external/json.hpp"
+#include "../assetManager/AssetManager.h"
+#include "../objects/GameObject.h"
+
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
+#include <utility>
+#include <string>
+#include <glm/fwd.hpp>
 
 nlohmann::json SceneLoader::load(const std::string& sceneName)
 {
@@ -73,7 +79,8 @@ nlohmann::json SceneLoader::load(const std::string& sceneName)
         );
 
         camera->setName("mainCamera");
-        objectManager_.pushGameObject(std::move(camera), sceneName);
+        
+        assetManager_.gameObject(sceneName).add(std::move(camera));
     }
 
     return scene;
@@ -133,11 +140,11 @@ void SceneLoader::loadModel(const std::string& targetScene, const std::string& n
         const bool isGltf = modelPath.find(".gltf") != std::string::npos || modelPath.find(".glb") != std::string::npos;
 
         if (isGltf)
-            objectManager_.loadObjectAsync(device_, assetManager_, modelPath, transform, name, targetScene);
+            objectManager_.loadGltfObject(device_, assetManager_, modelPath, transform, name, targetScene);
         else
         {
             const std::string texturePath = data.value("texturePath", std::string("assets/textures/whiteTexture.jpg"));
-            objectManager_.loadObjectAsync(device_, assetManager_, modelPath, texturePath, transform, name, targetScene);
+            objectManager_.loadObjObject(device_, assetManager_, modelPath, texturePath, transform, name, targetScene);
         }
     }
 
@@ -170,7 +177,7 @@ void SceneLoader::loadCamera(const std::string& targetScene, const std::string& 
 
     camera->transform = transform;
     camera->setName(name);
-    objectManager_.pushGameObject(std::move(camera), targetScene);
+    assetManager_.gameObject(targetScene).add(std::move(camera));
 }
 
 void SceneLoader::loadSpotLight(const std::string& targetScene, const std::string& name, const nlohmann::json& data, const TransformComponent& transform)
@@ -191,7 +198,7 @@ void SceneLoader::loadSpotLight(const std::string& targetScene, const std::strin
 
     light->transform = transform;
     light->setName(name);
-    objectManager_.pushGameObject(std::move(light), targetScene);
+    assetManager_.gameObject(targetScene).add(std::move(light));
 }
 
 void SceneLoader::loadGenericObject(const std::string& targetScene, const std::string& name, const nlohmann::json& data, const TransformComponent& transform)
@@ -199,6 +206,6 @@ void SceneLoader::loadGenericObject(const std::string& targetScene, const std::s
     auto object = GameObjectFactory::createGameObject<GameObject>(device_, assetManager_);
     object->transform = transform;
     object->setName(name);
-    objectManager_.pushGameObject(std::move(object), targetScene);
+    assetManager_.gameObject(targetScene).add(std::move(object));
 }
 
