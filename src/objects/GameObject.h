@@ -294,7 +294,7 @@ public:
 	void createInstanceComputeDescriptorSets(DescriptorPool& pool);
 	VkDescriptorSet getInstanceComputeDescriptorSet(uint16_t frameIndex) const;
 
-	void enableCPUculling(bool enable) { enableCpuCulling = false; }
+	void enableCPUculling(bool enable) { enableCpuCulling = enable; }
 	bool hasCpuCulling() const { return enableCpuCulling; }
 
 	void update(float dtime);
@@ -321,7 +321,7 @@ public:
 	// primitive info
 	int primitiveLOD = 0;
 
-	void createPoseResources(DescriptorPool& pool);
+	void createPoseResources(DescriptorPool& pool, const std::string& targetScene = "");
 	void uploadPose(uint16_t frameIndex);
 	VkDescriptorSet getPoseDescriptorSet(uint16_t frameIndex) const {
 		return frameIndex < poseDescriptorSets.size() ? poseDescriptorSets[frameIndex] : VK_NULL_HANDLE;

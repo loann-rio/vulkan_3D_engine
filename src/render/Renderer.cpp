@@ -245,7 +245,6 @@ void Renderer::generateSkybox(const std::string pathTexture, const std::string g
 			assets.threads()
 		);
 
-	objectManager.createDescriptorSet(assets.models().get(modelId), objectManager.currentScene);
 	gameObject->setModel(modelId);
 
 	assets.gameObject(objectManager.currentScene).add(std::move(gameObject));

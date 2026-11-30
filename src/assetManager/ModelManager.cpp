@@ -90,7 +90,8 @@ std::unique_ptr<ModelManager::UploadedModel> ModelManager::uploadPendingModels()
     // failed
     if (pending->buildFailed.load(std::memory_order_acquire))
     {
-        remove(pending->key);
+        std::lock_guard<std::mutex> lock(mutex);
+        cache.erase(pending->key);
         return nullptr;
     }
 

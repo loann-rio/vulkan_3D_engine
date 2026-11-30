@@ -427,7 +427,9 @@ void RenderSystem::renderGameObjectsDepth(VkCommandBuffer& commandBuffer, FrameI
 
 		auto modelAsset = assets.models().get(obj->lodModelAssets[0]);
 
-		if (!modelAsset || !modelAsset->hasMesh ||
+		if (!modelAsset || 
+			!modelAsset->hasMesh ||
+			!modelAsset->hasShadow ||
 			(obj->hasCpuCulling() &&
 			modelAsset->useAABB() &&
 			!Camera::isAABBinFrustrum(modelAsset->getAABB(obj->getTransformMat()), frameInfo.listFrustrumPlanes[lightIndex])))

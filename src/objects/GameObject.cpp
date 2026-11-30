@@ -297,10 +297,10 @@ void GameObjectModel::debugUI()
 	ImGui::Checkbox("show", &show);
 }
 
-void GameObjectModel::createPoseResources(DescriptorPool& pool)
+void GameObjectModel::createPoseResources(DescriptorPool& pool, const std::string& targetScene)
 {
     if (lodModelAssets.empty()) return;
-    const ModelAsset* asset = assets.models().get(lodModelAssets[0]);
+    const ModelAsset* asset = assets.models(targetScene).get(lodModelAssets[0]);
     if (!asset || asset->skeleton.empty()) return;
 
     animator.init(asset->skeleton);

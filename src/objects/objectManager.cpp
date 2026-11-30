@@ -77,12 +77,6 @@ void ObjectManager::loadHardcodedObjects()
         ModelManager::ModelID grassLod3 = assetManager.models().create(ModelBuilder(device, assetManager).fromFile("assets/model/grassLOD/grassLod3.obj").withShadow(false).withTexture(texture), assetManager.threads());
         ModelManager::ModelID grassLod4 = assetManager.models().create(ModelBuilder(device, assetManager).fromFile("assets/model/grassLOD/grassLod4.obj").withShadow(false).withTexture(textureGrass), assetManager.threads());
 
-        createDescriptorSet(assetManager.models().get(grassLod1), currentScene);
-        createDescriptorSet(assetManager.models().get(grassLod2), currentScene);
-        createDescriptorSet(assetManager.models().get(grassLod3), currentScene);
-        createDescriptorSet(assetManager.models().get(grassLod4), currentScene);
-
-
         auto gameObject = GameObjectFactory::createGameObject<GameObjectModel>(device, assetManager);
         gameObject->setName("grass");
         gameObject->setModelType(ModelType::OBJ_MODEL);
@@ -112,8 +106,6 @@ void ObjectManager::loadHardcodedObjects()
 
         if (id)
         {
-            createDescriptorSet(assetManager.models().get(id), currentScene);
-
             auto gameObject = GameObjectFactory::createGameObject<GameObjectModel>(device, assetManager);
             gameObject->setName("testModelBuilder");
             gameObject->setModelType(ModelType::GLTF_MODEL);
@@ -135,7 +127,6 @@ void ObjectManager::loadHardcodedObjects()
 
         if (id)
         {
-            createDescriptorSet(assetManager.models().get(id), currentScene);
 
             //auto behavior = GameObjectBehavior::createBehaviorFromType("PlayerBehavior", device);
 
@@ -228,7 +219,7 @@ void ObjectManager::updateObjectManager()
                 continue;
             if (gameObject->getPoseDescriptorSet(0) != VK_NULL_HANDLE)
                 continue;
-            gameObject->createPoseResources(*globalPool);
+            gameObject->createPoseResources(*globalPool, model->targetScene);
         }
     }
 
