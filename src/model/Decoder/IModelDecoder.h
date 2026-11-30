@@ -14,7 +14,6 @@
 
 #include "../../assetManager/TextureManager.h"
 
-
 #include "../Vertex/IVertexData.h"
 #include "../Animation/Skeleton.h"
 #include "../BoundingBox.h"

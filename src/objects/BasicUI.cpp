@@ -324,7 +324,7 @@ void BasicUI::createObjWindow(ObjectManager* manager)
 
     if (ImGui::Button("create"))
     {
-        manager->loadObjObject(device, assets, path, pathTexture ? pathTexture : "textures/whiteTexture.jpg", TransformComponent{}, name);
+        manager->loadObject(device, assets, ModelType::OBJ_MODEL, path, TransformComponent{}, name, selectedScene, pathTexture ? pathTexture : "textures/whiteTexture.jpg");
         show_create_go_window = false; 
       
     }
@@ -359,9 +359,8 @@ void BasicUI::createGLTFWindow(ObjectManager* manager)
 
     if (ImGui::Button("create"))
     {
-        manager->loadGltfObject(device, assets, path, TransformComponent{}, name);
+        manager->loadObject(device, assets, ModelType::GLTF_MODEL, path, TransformComponent{}, name, selectedScene);
         show_create_go_window = false;
-        //std::memset(path, 0, sizeof(path));
     }
 
     ImGui::End();

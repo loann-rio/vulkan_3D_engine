@@ -13,6 +13,7 @@ class Device;
 class AssetManager;
 class ModelAsset;
 class DescriptorPool;
+enum class ModelType;
 struct TransformComponent;
 enum class PrimitivesModelType;
 
@@ -40,8 +41,7 @@ public:
 
 	void createPrimitive(PrimitivesModelType type, int detail, TransformComponent transform, const std::string& name = "", const std::string& filePathTexture = "", const std::string& targetScene = "");
 
-    void loadGltfObject(Device& device, AssetManager& assets, const std::string& filePath, TransformComponent transform, const std::string& name = "", const std::string& targetScene = "");
-    void loadObjObject(Device& device, AssetManager& assets, const std::string& filePath, const std::string filePathTexture, TransformComponent transform, const std::string& name = "", const std::string& targetScene = "");
+    void loadObject(Device& device, AssetManager& assets, ModelType type, const std::string& filePath, TransformComponent transform, const std::string& name = "", const std::string& targetScene = "", const std::string& filePathTexture = "");
 
     void requestSwitchScene(std::string newScene) { newSceneName = newScene; }
     DescriptorPool* getPool() const { return globalPool.get(); }

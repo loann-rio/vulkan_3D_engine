@@ -241,26 +241,7 @@ void ObjectManager::updateObjectManager()
     }
 }
 
-void ObjectManager::loadGltfObject(Device& device, AssetManager& assets, const std::string& filePath, TransformComponent transform, const std::string& name, const std::string& targetScene)
-{
-    auto gameObject = GameObjectFactory::createGameObject<GameObjectModel>(device, assetManager);
-    gameObject->transform = transform; 
-    gameObject->setName(name.empty() ? filePath : name);
-    gameObject->modelPath = filePath;
-    gameObject->setModelType(ModelType::GLTF_MODEL);
-
-    ModelBuilder builder(device, assets);
-    ModelManager::ModelID modelId = assets.models(targetScene).create(builder.fromFile(filePath), assets.threads());
-    
-    gameObject->setModel(modelId);
-    gameObject->createPoseResources(*globalPool);
-    gameObject->show = true;
-    gameObject->setup();
-    assets.gameObject(targetScene).add(std::move(gameObject));
-
-}
-
-void ObjectManager::loadObjObject(Device& device, AssetManager& assets, const std::string& filePath, const std::string filePathTexture, TransformComponent transform, const std::string& name, const std::string& targetScene)
+void ObjectManager::loadObject(Device& device, AssetManager& assets, ModelType type, const std::string& filePath, TransformComponent transform, const std::string& name, const std::string& targetScene, const std::string& filePathTexture)
 {
     auto gameObject = GameObjectFactory::createGameObject<GameObjectModel>(device, assets);
     gameObject->transform = transform;  
@@ -269,13 +250,17 @@ void ObjectManager::loadObjObject(Device& device, AssetManager& assets, const st
     gameObject->modelPath = filePath;
     gameObject->texturePath = filePathTexture;
     
-    gameObject->setModelType(ModelType::OBJ_MODEL);
-
-    TextureBuilder textureBuilder(device);
-    auto texture = assets.textures(targetScene).create(textureBuilder.fromFile(filePathTexture));
+    gameObject->setModelType(type);
 
     ModelBuilder builder(device, assets);
-    ModelManager::ModelID modelId = assets.models(targetScene).create(builder.fromFile(filePath).withTexture(texture), assets.threads());
+
+    if (!filePathTexture.empty()) {
+        TextureBuilder textureBuilder(device);
+        auto texture = assets.textures(targetScene).create(textureBuilder.fromFile(filePathTexture));
+        builder.withTexture(texture);
+    }
+
+    ModelManager::ModelID modelId = assets.models(targetScene).create(builder.fromFile(filePath), assets.threads());
 
     gameObject->setModel(modelId);
     gameObject->createPoseResources(*globalPool);

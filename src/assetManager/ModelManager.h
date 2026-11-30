@@ -4,17 +4,17 @@
 #include <atomic>
 #include <mutex>
 #include <cstdint>
+#include <queue>
+#include <vector>
+#include <utility>
 #include <memory>
 #include <string>
 #include <glm/fwd.hpp>
 
+
 #include "../model/ModelAsset.h"
-#include <queue>
-
-
 #include "../model/ModelBuilder.h"
-#include <vector>
-#include <utility>
+
 
 struct ModelInstance {
     glm::vec4 position;

@@ -140,11 +140,11 @@ void SceneLoader::loadModel(const std::string& targetScene, const std::string& n
         const bool isGltf = modelPath.find(".gltf") != std::string::npos || modelPath.find(".glb") != std::string::npos;
 
         if (isGltf)
-            objectManager_.loadGltfObject(device_, assetManager_, modelPath, transform, name, targetScene);
+            objectManager_.loadObject(device_, assetManager_, ModelType::GLTF_MODEL, modelPath, transform, name, targetScene);
         else
         {
             const std::string texturePath = data.value("texturePath", std::string("assets/textures/whiteTexture.jpg"));
-            objectManager_.loadObjObject(device_, assetManager_, modelPath, texturePath, transform, name, targetScene);
+            objectManager_.loadObject(device_, assetManager_, ModelType::OBJ_MODEL, modelPath, transform, name, targetScene, texturePath);
         }
     }
 
