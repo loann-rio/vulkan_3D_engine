@@ -9,6 +9,15 @@
 
 #include <stdexcept>
 #include <iostream>
+#include <atomic>
+#include <cstdint>
+#include <exception>
+#include <memory>
+#include <string>
+#include <type_traits>
+#include <utility>
+#include <vector>
+#include <vulkan/vulkan_core.h>
 
 TextureBuilder::TextureBuilder(Device& device)
     : device(device)
@@ -180,61 +189,56 @@ TextureBuilder& TextureBuilder::withWrap(VkSamplerAddressMode mode)
 /// <summary>
 /// builds the texture based on the set options
 /// </summary>
-std::unique_ptr<TextureObject> TextureBuilder::build()
+void TextureBuilder::build()
 {
+
+    if (source == SourceType::RawBuffer) {
+        decodedImageToBeUploaded = buildFromCharBuffer();
+        isImageDecoded = true;
+        return;
+    }
+
+    if (source == SourceType::FloatArray) {
+        decodedImageToBeUploaded = buildFromArray();
+        isImageDecoded = true;
+        return;
+    }
+
+    if (source == SourceType::Custom) {
+        isImageDecoded = true;
+        return;
+    }
+
+    if (path.empty())
+        throw std::runtime_error("TextureBuilder: No input path set");
+    
     try {
         switch (source) {
-        case SourceType::RawBuffer: return buildFromCharBuffer();
-        case SourceType::FloatArray: return buildFromArray();
-        case SourceType::Custom: return std::move(existingTexture);
         case SourceType::Stb:
         case SourceType::Hdr:
         case SourceType::Ktx1: 
         case SourceType::Ktx2:
-            return forceCubemap ? buildCubemap() : build2D();
-        default: throw std::runtime_error("TextureBuilder: No valid source set");
+        {
+            if (forceCubemap)
+                decodedTextureCube = TextureAssetLoader::loadCubemap(device, path);
+            else
+                decodedImageToBeUploaded = TextureAssetLoader::load(device, path, useMipmaps);
+            break;
+        }
+        default: 
+            throw std::runtime_error("TextureBuilder: No valid source set");
         }
     }
     catch (const std::exception& e) 
     {
         std::cerr << std::string("TextureBuilder: build failed: ") + e.what() << "\n";
-        return nullptr;
+        return;
 	}   
+
+    isImageDecoded = true;
 }
 
-/// <summary>
-/// builds a 2D texture
-/// </summary>
-std::unique_ptr<TextureObject> TextureBuilder::build2D()
-{
-    if (path.empty())
-        throw std::runtime_error("TextureBuilder: No input path set");
-
-	auto texture = TextureAssetLoader::load(device, path, useMipmaps);
-
-    // Update sampler parameters
-    texture->updateSampler(minFilter, magFilter, wrapMode);
-
-    return texture;
-}
-
-/// <summary>
-/// builds a cubemap texture
-/// </summary>
-std::unique_ptr<TextureObject> TextureBuilder::buildCubemap()
-{
-    if (path.empty())
-        throw std::runtime_error("TextureBuilder: No input path set");
-    
-    auto texture = TextureAssetLoader::loadCubemap(device, path);
-
-    // Update sampler parameters
-    texture->updateSampler(minFilter, magFilter, wrapMode);
-
-	return texture;
-}
-
-std::unique_ptr<TextureObject> TextureBuilder::buildFromArray()
+DecodedImage TextureBuilder::buildFromArray()
 {
     if (arrayPixels.empty())
         throw std::runtime_error("TextureBuilder: Array source is empty");
@@ -253,10 +257,10 @@ std::unique_ptr<TextureObject> TextureBuilder::buildFromArray()
         (arrayD == 3) ? VK_FORMAT_R32G32B32_SFLOAT :
         VK_FORMAT_R32G32B32A32_SFLOAT;
 
-    return TextureUploader::upload2D(device, img, false, useSRGB);
+    return img;
 }
 
-std::unique_ptr<TextureObject> TextureBuilder::buildFromCharBuffer()
+DecodedImage TextureBuilder::buildFromCharBuffer()
 {
     if (charBuffer.empty())
         throw std::runtime_error("TextureBuilder: char buffer source is empty");
@@ -275,7 +279,33 @@ std::unique_ptr<TextureObject> TextureBuilder::buildFromCharBuffer()
         (arrayD == 3) ? VK_FORMAT_R8G8B8_UNORM :
         VK_FORMAT_R8G8B8A8_UNORM;
     
-    return TextureUploader::upload2D(device, img, useMipmaps, useSRGB);
+    return img;
+}
+
+
+std::unique_ptr<TextureObject> TextureBuilder::uploadTexture()
+{
+    if (!isImageDecoded) return nullptr;
+
+    if (forceCubemap) {
+        std::unique_ptr<TextureObject> texture;
+        texture = TextureAssetLoader::loadFromDecoded(device, decodedTextureCube, /*srgb=*/false);
+        texture->updateSampler(minFilter, magFilter, wrapMode);
+        return std::move(texture);
+    }
+
+    switch (source) {
+    case SourceType::Custom:
+        return std::move(existingTexture);
+    case SourceType::Stb:
+    case SourceType::Hdr:
+    case SourceType::FloatArray:
+    case SourceType::RawBuffer:
+        return TextureUploader::upload2D(device, decodedImageToBeUploaded, useMipmaps, (!decodedImageToBeUploaded.isFloat) && useSRGB);
+    case SourceType::Ktx1:
+    case SourceType::Ktx2:
+        return TextureUploader::uploadCompressed2D(device, decodedImageToBeUploaded);
+    }
 }
 
 TextureBuilder& TextureBuilder::fromTextureInfo(VkImageCreateInfo imageInfo, VkImageViewCreateInfo viewInfo, VkSamplerCreateInfo samplerInfo, VkImageLayout initImageLayout, uint32_t layerCount)

@@ -1,5 +1,13 @@
 #include "TextureManager.h"
 
+#include <memory>
+#include <mutex>
+#include <unordered_map>
+#include <utility>
+
+#include "../Textures/TextureBuilder.h"
+#include "../Textures/TextureObject.h"
+
 TextureManager::TextureManager()
 {
 	cache = std::unordered_map<size_t, CacheEntry>{};
@@ -19,7 +27,8 @@ TextureManager::TextureID TextureManager::create(TextureBuilder& builder)
         return key;
     }
 
-    std::unique_ptr<TextureObject> texture = builder.build();
+    builder.build();
+    std::unique_ptr<TextureObject> texture = builder.uploadTexture();
 
     if (!texture) {
         return 0; // failed to build texture

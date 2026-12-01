@@ -1,8 +1,6 @@
 #pragma once
 
 #include <string>
-#include <vector>
-#include <memory>
 #include <cstdint>
 
 #include "ModelAsset.h"
@@ -33,7 +31,6 @@ public:
 
 private:
 
-    //// Hash for caching ////
     uint64_t hash() const;
 
     DecodedModel decodeObj() const;
@@ -48,9 +45,7 @@ private:
     Device& device;
     AssetManager& assets;
 
-    // Selected decoder type
     SourceType source = SourceType::None;
-
     DecodedModel decodedModel;
 
 	bool computeShadow = true;

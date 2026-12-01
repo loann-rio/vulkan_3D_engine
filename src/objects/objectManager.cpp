@@ -18,11 +18,8 @@
 
 #include "GameObject.h"
 
-#include <chrono>
 #include <utility>
-#include <typeindex>
 #include <cstdlib>
-#include <future>
 #include <iostream>
 #include <memory>
 #include <string>
