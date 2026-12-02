@@ -23,17 +23,18 @@
 #include <glm/fwd.hpp>
 
 namespace {
-	TextureManager::TextureID createTexture(Device& device, AssetManager& assets, const std::string& targetScene, const DecodedTexture& texture)
+	TextureManager::TextureID createTexture(Device& device, AssetManager& assets, const std::string& targetScene, const DecodedTexture& texture, bool srgb = true)
 	{
 		TextureBuilder builder(device);
+		builder.withSRGB(srgb);
 
 		// embedded image, already decoded to RGBA8 by the decoder
 		if (!texture.pixels.empty()) {
 			uint32_t mipLevels = static_cast<uint32_t>(std::floor(std::log2(std::max(texture.width, texture.height)))) + 1;
-			return assets.textures(targetScene).create(builder.fromCharBuffer(texture.pixels, texture.width, texture.height, 4, mipLevels));
+			return assets.textures(targetScene).create(builder.fromCharBuffer(texture.pixels, texture.width, texture.height, 4, mipLevels), assets.threads());
 		}
 
-		return assets.textures(targetScene).create(builder.fromFile(texture.path));
+		return assets.textures(targetScene).create(builder.fromFile(texture.path), assets.threads());
 	}
 }
 
@@ -218,13 +219,13 @@ std::vector<Material> ModelUploader::uploadMaterialsTextures(Device& device, Ass
 			targetMat.albedoTexture = createTexture(device, assets, targetScene, DecodedTexture("assets/textures/whiteTexture.jpg"));
 
 		if (!mat.normalTexture.empty())
-			targetMat.normalTexture = createTexture(device, assets, targetScene, mat.normalTexture);
+			targetMat.normalTexture = createTexture(device, assets, targetScene, mat.normalTexture, false);
 
 		if (!mat.metallicRoughnessTexture.empty())
-			targetMat.metallicRoughnessTexture = createTexture(device, assets, targetScene, mat.metallicRoughnessTexture);
+			targetMat.metallicRoughnessTexture = createTexture(device, assets, targetScene, mat.metallicRoughnessTexture, false);
 
 		if (!mat.occlusionTexture.empty())
-			targetMat.occlusionTexture = createTexture(device, assets, targetScene, mat.occlusionTexture);
+			targetMat.occlusionTexture = createTexture(device, assets, targetScene, mat.occlusionTexture, false);
 
 		if (!mat.emissiveTexture.empty())
 			targetMat.emissiveTexture = createTexture(device, assets, targetScene, mat.emissiveTexture);

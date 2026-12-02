@@ -210,7 +210,7 @@ void ModelBuilder::uploadModel(ModelAsset* model, const std::string& targetScene
     if (mesh.materials.empty()) {
         Material mat;
         TextureBuilder builder(device);
-        mat.albedoTexture = assets.textures(targetScene).create(builder.fromFile("assets/textures/whiteTexture.jpg"));
+        mat.albedoTexture = assets.textures(targetScene).create(builder.fromFile("assets/textures/whiteTexture.jpg"), assets.threads());
         mesh.materials.push_back(mat);
     }
 

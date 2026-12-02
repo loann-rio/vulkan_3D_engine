@@ -33,15 +33,13 @@ void ObjectManager::loadHardcodedObjects()
     if (true)
     {
         TextureBuilder textureBuilder(device);
-        auto texture = assetManager.textures().create(textureBuilder.fromFile("assets/skybox/cubemap_space.ktx").asCubemap());
+        auto texture = assetManager.textures().create(textureBuilder.fromFile("assets/skybox/cubemap_space.ktx").asCubemap(), assetManager.threads());
         
         ModelBuilder builder(device, assetManager);
         ModelManager::ModelID modelId = assetManager.models().create(builder.fromFile("assets/model/cube.obj").withTexture(texture), assetManager.threads());
 
         if (modelId)
         {
-            createDescriptorSet(assetManager.models().get(modelId), currentScene);
-
             auto gameObject = GameObjectFactory::createGameObject<GameObjectModel>(device, assetManager);
             gameObject->setName("cubemap");
             gameObject->setModelType(ModelType::OBJ_MODEL);
@@ -66,8 +64,8 @@ void ObjectManager::loadHardcodedObjects()
             }
         }
 
-        auto texture = assetManager.textures().create(TextureBuilder(device).fromFile("assets/textures/whiteTexture.jpg"));
-        auto textureGrass = assetManager.textures().create(TextureBuilder(device).fromFile("assets/textures/GrassBillboard.png"));
+        auto texture = assetManager.textures().create(TextureBuilder(device).fromFile("assets/textures/whiteTexture.jpg"), assetManager.threads());
+        auto textureGrass = assetManager.textures().create(TextureBuilder(device).fromFile("assets/textures/GrassBillboard.png"), assetManager.threads());
 
         ModelManager::ModelID grassLod1 = assetManager.models().create(ModelBuilder(device, assetManager).fromFile("assets/model/grassLOD/grassLod1.obj").withShadow(false).withTexture(texture), assetManager.threads());
         ModelManager::ModelID grassLod2 = assetManager.models().create(ModelBuilder(device, assetManager).fromFile("assets/model/grassLOD/grassLod2.obj").withShadow(false).withTexture(texture), assetManager.threads());
@@ -207,9 +205,10 @@ void ObjectManager::createPrimitive(PrimitivesModelType type, int detail, Transf
 
 void ObjectManager::updateObjectManager()
 {
-    auto uploadedModels = assetManager.uploadPendingModels();
+    auto uploadedModels = assetManager.uploadPendingAssets();
     for (std::unique_ptr<ModelManager::UploadedModel>& model : uploadedModels) {
-        createDescriptorSet(model->model, model->targetScene);
+        if (!createDescriptorSet(model->model, model->targetScene))
+            modelsWithPendingTextures.push_back({ model->key, model->targetScene, Swap_chain::MAX_FRAMES_IN_FLIGHT });
 
         for (auto* gameObject : assetManager.gameObject(model->targetScene).getByType<GameObjectModel>()) {
             if (gameObject->lodModelAssets.empty() || gameObject->lodModelAssets[0] != model->key)
@@ -244,7 +243,7 @@ void ObjectManager::loadObject(Device& device, AssetManager& assets, ModelType t
 
     if (!filePathTexture.empty()) {
         TextureBuilder textureBuilder(device);
-        auto texture = assets.textures(targetScene).create(textureBuilder.fromFile(filePathTexture));
+        auto texture = assets.textures(targetScene).create(textureBuilder.fromFile(filePathTexture), assets.threads());
         builder.withTexture(texture);
     }
 
@@ -267,53 +266,119 @@ ObjectManager::ObjectManager(Device& device, AssetManager& assetManager) : devic
         .addPoolSize(VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, Swap_chain::MAX_FRAMES_IN_FLIGHT * 640)
         .build();
 
+    gltfTextureSetLayout = DescriptorSetLayout::Builder(device)
+        .addBinding(0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT, MAX_MODEL_TEXTURES)
+        .addBinding(1, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, VK_SHADER_STAGE_FRAGMENT_BIT)
+        .build();
+
+    objTextureSetLayout = DescriptorSetLayout::Builder(device)
+        .addBinding(0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT)
+        .build();
+
+    whiteTexture      = assetManager.textures("fix_elements").createNow(TextureBuilder(device).fromCharBuffer({ 255, 255, 255, 255 }, 1, 1, 4, 1));
+    flatNormalTexture = assetManager.textures("fix_elements").createNow(TextureBuilder(device).withSRGB(false).fromCharBuffer({ 128, 128, 255, 255 }, 1, 1, 4, 1));
+    blackTexture      = assetManager.textures("fix_elements").createNow(TextureBuilder(device).fromCharBuffer({ 0, 0, 0, 255 }, 1, 1, 4, 1));
+
     assetManager.createNewScene(currentScene);
     assetManager.switchScene(currentScene);
     SceneLoader{ device, assetManager, *this }.load(currentScene);
 };
 
-void ObjectManager::createDescriptorSet(ModelAsset* model, const std::string& targetScene)
+bool ObjectManager::createDescriptorSet(ModelAsset* model, const std::string& targetScene, int frameIndex)
 {
 
     auto& mesh = model->mesh;
+    bool allTexturesReady = true;
 
     if (mesh.materialBuffer) {
-        auto textureSetLayout = DescriptorSetLayout::Builder(device)
-            .addBinding(0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT, MAX_MODEL_TEXTURES)
-            .addBinding(1, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, VK_SHADER_STAGE_FRAGMENT_BIT)
-            .build();
+        auto& textures  = assetManager.textures(targetScene);
+        auto& fallbacks = assetManager.textures("fix_elements");
 
-        VkDescriptorImageInfo firstInfo = assetManager.textures(targetScene).get(mesh.textures[0])->getImageInfo();
-        std::vector<VkDescriptorImageInfo> texturesInfo(MAX_MODEL_TEXTURES, firstInfo);
+        std::vector<VkDescriptorImageInfo> texturesInfo(MAX_MODEL_TEXTURES, fallbacks.get(whiteTexture)->getImageInfo());
         for (size_t i = 0; i < mesh.textures.size(); i++)
-            texturesInfo[i] = assetManager.textures(targetScene).get(mesh.textures[i])->getImageInfo();
+        {
+            auto* texture = textures.get(mesh.textures[i]);
+            if (texture) {
+                texturesInfo[i] = texture->getImageInfo();
+                continue;
+            }
+
+            if (textures.isPending(mesh.textures[i]))
+                allTexturesReady = false;
+
+            uint64_t fallback = whiteTexture;
+            for (auto& material : mesh.materials) {
+                if (material.normalTexture == mesh.textures[i])   fallback = flatNormalTexture;
+                if (material.emissiveTexture == mesh.textures[i]) fallback = blackTexture;
+            }
+            texturesInfo[i] = fallbacks.get(fallback)->getImageInfo();
+        }
 
         VkDescriptorBufferInfo materialBufferInfo = mesh.materialBuffer->descriptorInfo();
 
         mesh.descriptorSet.resize(Swap_chain::MAX_FRAMES_IN_FLIGHT);
-        for (auto& set : mesh.descriptorSet)
+        for (int i = 0; i < mesh.descriptorSet.size(); i++)
         {
-            DescriptorWriter(*textureSetLayout, *globalPool)
-                .writeImage(0, texturesInfo.data(), MAX_MODEL_TEXTURES)
-                .writeBuffer(1, &materialBufferInfo)
-                .build(set);
+            if (frameIndex >= 0 && i != frameIndex)
+                continue;
+
+            DescriptorWriter writer(*gltfTextureSetLayout, *globalPool);
+            writer.writeImage(0, texturesInfo.data(), MAX_MODEL_TEXTURES)
+                  .writeBuffer(1, &materialBufferInfo);
+
+            if (frameIndex >= 0)
+                writer.overwrite(mesh.descriptorSet[i]);
+            else
+                writer.build(mesh.descriptorSet[i]);
         }
-        return;
+        return allTexturesReady;
     }
 
     for (auto& material : mesh.materials)
     {
-        auto textureSetLayout = DescriptorSetLayout::Builder(device)
-            .addBinding(0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT)
-            .build();
-
         material.descriptorSet.resize(Swap_chain::MAX_FRAMES_IN_FLIGHT * mesh.materials.size());
         for (int i = 0; i < material.descriptorSet.size(); i++)
         {
-            auto imageInfo = assetManager.textures(targetScene).get(material.albedoTexture)->getImageInfo();
-            DescriptorWriter(*textureSetLayout, *globalPool)
-                .writeImage(0, &imageInfo)
-                .build(material.descriptorSet[i]);
+            if (frameIndex >= 0 && i != frameIndex)
+                continue;
+
+            auto* texture  = assetManager.textures(targetScene).get(material.albedoTexture);
+            auto imageInfo = texture ? texture->getImageInfo() : assetManager.textures("fix_elements").get(whiteTexture)->getImageInfo();
+
+            if (assetManager.textures(targetScene).isPending(material.albedoTexture))
+                allTexturesReady = false;
+
+            DescriptorWriter writer(*objTextureSetLayout, *globalPool);
+            writer.writeImage(0, &imageInfo);
+
+            if (frameIndex >= 0)
+                writer.overwrite(material.descriptorSet[i]);
+            else
+                writer.build(material.descriptorSet[i]);
         }
+    }
+
+    return allTexturesReady;
+}
+
+void ObjectManager::updatePendingTextures(int frameIndex)
+{
+    for (auto it = modelsWithPendingTextures.begin(); it != modelsWithPendingTextures.end(); )
+    {
+        ModelAsset* model = assetManager.models(it->targetScene).get(it->modelId);
+        if (!model) {
+            it = modelsWithPendingTextures.erase(it);
+            continue;
+        }
+
+        if (createDescriptorSet(model, it->targetScene, frameIndex))
+            it->framesToUpdate--;
+        else
+            it->framesToUpdate = Swap_chain::MAX_FRAMES_IN_FLIGHT;
+
+        if (it->framesToUpdate == 0)
+            it = modelsWithPendingTextures.erase(it);
+        else
+            ++it;
     }
 }

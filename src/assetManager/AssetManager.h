@@ -78,11 +78,11 @@ public:
         scenes[sceneName] = std::move(newScene);
     };
 
-    std::vector<std::unique_ptr<ModelManager::UploadedModel>> uploadPendingModels() {
+    std::vector<std::unique_ptr<ModelManager::UploadedModel>> uploadPendingAssets() {
         std::vector<std::unique_ptr<ModelManager::UploadedModel>> uploaded;
         for (auto& [name, scene] : scenes) {
-            auto model = scene->modelMgr->uploadPendingModels();
-            if (model) uploaded.push_back(std::move(model));
+            scene->textureMgr->uploadPendingTextures();
+            scene->modelMgr->uploadPendingModels(uploaded);
         }
         return uploaded;
     }

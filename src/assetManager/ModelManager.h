@@ -50,7 +50,7 @@ public:
 
     void setCurrentTargetScene(const std::string& sceneName) { currentTargetScene = sceneName; }
 
-    std::unique_ptr<UploadedModel> uploadPendingModels();
+    void uploadPendingModels(std::vector<std::unique_ptr<UploadedModel>>& uploaded);
 
 private:
 
@@ -65,6 +65,8 @@ private:
         std::atomic<bool> isDecoded{ false };
         std::atomic<bool> buildFailed{ false };
     };
+
+    static const int maxUploadsPerFrame = 5;
 
     mutable std::mutex mutex;
     std::unordered_map<size_t, CacheEntry> cache;

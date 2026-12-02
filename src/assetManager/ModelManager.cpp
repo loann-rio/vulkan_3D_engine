@@ -74,41 +74,45 @@ void ModelManager::removeAll()
     cache.clear();
 }
 
-std::unique_ptr<ModelManager::UploadedModel> ModelManager::uploadPendingModels()
+void ModelManager::uploadPendingModels(std::vector<std::unique_ptr<UploadedModel>>& uploaded)
 {
-    if (modelsToBeUploaded.empty()) return nullptr;
-
-
     // grab val
-    std::shared_ptr<ModelToBeUploaded> pending;
+    std::queue<std::shared_ptr<ModelToBeUploaded>> pendings;
     {
         std::lock_guard<std::mutex> lock(mutex);
-        pending = std::move(modelsToBeUploaded.front());
-        modelsToBeUploaded.pop();
-    }
-    
-    // failed
-    if (pending->buildFailed.load(std::memory_order_acquire))
-    {
-        std::lock_guard<std::mutex> lock(mutex);
-        cache.erase(pending->key);
-        return nullptr;
+        std::swap(pendings, modelsToBeUploaded);
     }
 
-    // not finished
-    if (!pending->isDecoded.load(std::memory_order_acquire))
-    {
-        std::lock_guard<std::mutex> lock(mutex);
-        modelsToBeUploaded.push(std::move(pending));
-        return nullptr;
-    }
+    int uploadCount = 0;
 
-    // upload
-    if (auto asset = get(pending->key))
+    while (!pendings.empty())
     {
-        pending->builder.uploadModel(asset, pending->targetScene);
-        return std::make_unique<ModelManager::UploadedModel>(ModelManager::UploadedModel{ asset, pending->targetScene, pending->key });
-    }
+        std::shared_ptr<ModelToBeUploaded> pending = std::move(pendings.front());
+        pendings.pop();
 
-    return nullptr;
+        // failed
+        if (pending->buildFailed.load(std::memory_order_acquire))
+        {
+            std::lock_guard<std::mutex> lock(mutex);
+            cache.erase(pending->key);
+            continue;
+        }
+
+        // not finished or upload limit reached
+        if (!pending->isDecoded.load(std::memory_order_acquire) || uploadCount == maxUploadsPerFrame)
+        {
+            std::lock_guard<std::mutex> lock(mutex);
+            modelsToBeUploaded.push(std::move(pending));
+            continue;
+        }
+
+        // upload
+        if (auto asset = get(pending->key))
+        {
+            pending->builder.uploadModel(asset, pending->targetScene);
+            uploadCount++;
+
+            uploaded.push_back(std::make_unique<UploadedModel>(UploadedModel{ asset, pending->targetScene, pending->key }));
+        }
+    }
 }

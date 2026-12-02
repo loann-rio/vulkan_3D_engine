@@ -53,13 +53,14 @@ private:
     uint64_t hash() const;
 
     //// Build ////
-    void build();
+    bool build();
+    std::unique_ptr<TextureObject> uploadTexture();
 
 	//// Build helpers ////
     DecodedImage buildFromArray();
     DecodedImage buildFromCharBuffer();
 
-    std::unique_ptr<TextureObject> uploadTexture();
+
 
     DecodedImage decodedImageToBeUploaded;
     DecodedCubemap decodedTextureCube;
@@ -85,7 +86,7 @@ private:
 
 
     bool forceCubemap = false;
-    bool useSRGB = false;
+    bool useSRGB = true;
     bool useMipmaps = false;
 
     VkFilter minFilter = VK_FILTER_LINEAR;

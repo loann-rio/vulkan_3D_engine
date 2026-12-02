@@ -208,7 +208,7 @@ void Renderer::generateSkybox(const std::string pathTexture, const std::string g
 		.build();
 
 	TextureBuilder builder(device);
-	TextureManager::TextureID texture = assets.textures().create(builder.fromFile(pathTexture));
+	TextureManager::TextureID texture = assets.textures().createNow(builder.fromFile(pathTexture));
 
 	auto imageInfo = assets.textures().get(texture)->getImageInfo();
 
@@ -267,6 +267,8 @@ void Renderer::renderFrame(FrameInfo& frameInfo, ObjectManager& objectManager)
 
 		for (auto* obj : assets.gameObject().getByType<GameObjectModel>())
 			obj->uploadPose(static_cast<uint16_t>(frameInfo.frameIndex));
+
+		objectManager.updatePendingTextures(frameInfo.frameIndex);
 
 		updateModelPositionBuffer(frameInfo.listGameObjects, static_cast<uint16_t>(frameInfo.frameIndex));
 

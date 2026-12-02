@@ -164,7 +164,7 @@ void PassTarget::createColorTargetTexture(uint32_t imageCount, VkFormat format, 
 
         if (swapImage.size())
         {
-            color[i] = assets.textures("fix_elements").create(
+            color[i] = assets.textures("fix_elements").createNow(
                 builder.fromTextureInfo(
                     swapImage[i],
                     { extent.width, extent.height },
@@ -178,7 +178,7 @@ void PassTarget::createColorTargetTexture(uint32_t imageCount, VkFormat format, 
         }
         else
         {
-            color[i] = assets.textures("fix_elements").create(
+            color[i] = assets.textures("fix_elements").createNow(
                 builder.fromTextureInfo(
                     imageInfo, 
                     viewInfo, 
@@ -241,7 +241,7 @@ void PassTarget::createDepthTargetTexture(uint32_t imageCount, VkFormat format)
         samplerInfo.maxLod = 100.0f;
 
         TextureBuilder builder(device);
-        depth[i] = assets.textures("fix_elements").create(
+        depth[i] = assets.textures("fix_elements").createNow(
             builder.fromTextureInfo(
                 imageInfo, viewInfo,
                 samplerInfo, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL

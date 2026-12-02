@@ -14,7 +14,6 @@
 #include <exception>
 #include <memory>
 #include <string>
-#include <type_traits>
 #include <utility>
 #include <vector>
 #include <vulkan/vulkan_core.h>
@@ -189,24 +188,24 @@ TextureBuilder& TextureBuilder::withWrap(VkSamplerAddressMode mode)
 /// <summary>
 /// builds the texture based on the set options
 /// </summary>
-void TextureBuilder::build()
+bool TextureBuilder::build()
 {
 
     if (source == SourceType::RawBuffer) {
         decodedImageToBeUploaded = buildFromCharBuffer();
         isImageDecoded = true;
-        return;
+        return true;
     }
 
     if (source == SourceType::FloatArray) {
         decodedImageToBeUploaded = buildFromArray();
         isImageDecoded = true;
-        return;
+        return true ;
     }
 
     if (source == SourceType::Custom) {
         isImageDecoded = true;
-        return;
+        return true;
     }
 
     if (path.empty())
@@ -232,10 +231,11 @@ void TextureBuilder::build()
     catch (const std::exception& e) 
     {
         std::cerr << std::string("TextureBuilder: build failed: ") + e.what() << "\n";
-        return;
+        return false;
 	}   
 
     isImageDecoded = true;
+    return true;
 }
 
 DecodedImage TextureBuilder::buildFromArray()

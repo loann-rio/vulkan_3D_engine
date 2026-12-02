@@ -13,6 +13,7 @@ class Device;
 class AssetManager;
 class ModelAsset;
 class DescriptorPool;
+class DescriptorSetLayout;
 enum class ModelType;
 struct TransformComponent;
 enum class PrimitivesModelType;
@@ -50,7 +51,8 @@ public:
     std::string mainSkybox = "cubemap";
     std::string currentScene = "test5";
 
-    void createDescriptorSet(ModelAsset* model, const std::string& targetScene);
+    bool createDescriptorSet(ModelAsset* model, const std::string& targetScene, int frameIndex = -1);
+    void updatePendingTextures(int frameIndex);
 
     std::vector<ComputeObject> computeList{};
 
@@ -60,5 +62,19 @@ private:
     Device& device;
     AssetManager& assetManager;
 
-    std::unique_ptr<DescriptorPool> globalPool{};    
+    std::unique_ptr<DescriptorPool> globalPool{};
+    std::unique_ptr<DescriptorSetLayout> gltfTextureSetLayout{};
+    std::unique_ptr<DescriptorSetLayout> objTextureSetLayout{};
+
+    uint64_t whiteTexture = 0;
+    uint64_t flatNormalTexture = 0;
+    uint64_t blackTexture = 0;
+
+    struct ModelWithPendingTextures {
+        uint64_t modelId;
+        std::string targetScene;
+        int framesToUpdate;
+    };
+
+    std::vector<ModelWithPendingTextures> modelsWithPendingTextures{};
 };
