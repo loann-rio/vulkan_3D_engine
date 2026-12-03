@@ -9,6 +9,7 @@
 #include <utility>
 #include <unordered_map>
 #include <queue>
+#include <string>
 
 
 
@@ -38,8 +39,9 @@ ModelManager::ModelID ModelManager::create(ModelBuilder& builder, ThreadPool& po
         modelsToBeUploaded.push(pending);
     }
 
-    pool.enqueue([pending] {
-        if (pending->builder.decodeModel())
+    std::string targetScene = currentTargetScene;
+    pool.enqueue([pending, targetScene] {
+        if (pending->builder.decodeModel(targetScene))
             pending->isDecoded.store(true, std::memory_order_release);
         else
             pending->buildFailed.store(true, std::memory_order_release);

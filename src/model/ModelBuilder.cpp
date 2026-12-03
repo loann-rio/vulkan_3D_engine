@@ -22,6 +22,7 @@
 #include "../assetManager/TextureManager.h"
 #include "../base/Device.h"
 #include "../Textures/TextureBuilder.h"
+#include <vector>
 
 namespace {
 
@@ -35,6 +36,20 @@ namespace {
         std::transform(ext.begin(), ext.end(), ext.begin(),
             [](unsigned char c) { return std::tolower(c); });
         return ext;
+    }
+
+    TextureManager::TextureID createTexture(Device& device, AssetManager& assets, const std::string& targetScene, const DecodedTexture& texture, bool srgb = true)
+    {
+        TextureBuilder builder(device);
+        builder.withSRGB(srgb);
+
+        // embedded image, already decoded to RGBA8 by the decoder
+        if (!texture.pixels.empty()) {
+            uint32_t mipLevels = static_cast<uint32_t>(std::floor(std::log2(std::max(texture.width, texture.height)))) + 1;
+            return assets.textures(targetScene).create(builder.fromCharBuffer(texture.pixels, texture.width, texture.height, 4, mipLevels), assets.threads());
+        }
+
+        return assets.textures(targetScene).create(builder.fromFile(texture.path), assets.threads());
     }
 }
 
@@ -167,22 +182,19 @@ DecodedModel ModelBuilder::decodeGlTF() const
     return decoder.decode(modelPath);
 }
 
-bool ModelBuilder::decodeModel()
+bool ModelBuilder::decodeModel(const std::string& targetScene)
 {
     try {
         switch (source)
         {
             case ModelBuilder::SourceType::GlTF:
-                decodedModel = std::move(decodeGlTF());
-                decodedModel.texture = texture;
-                return true;
+                decodedModel = decodeGlTF();
+                break;
             case ModelBuilder::SourceType::Obj:
-                decodedModel = std::move(decodeObj());
-                decodedModel.texture = texture;
-                return true;
+                decodedModel = decodeObj();
+                break;
 			case ModelBuilder::SourceType::Decoded:
-                decodedModel.texture = texture;
-                return true;
+                break;
             case ModelBuilder::SourceType::None:
             default:
                 throw std::runtime_error("no suported file provided");
@@ -194,12 +206,17 @@ bool ModelBuilder::decodeModel()
         std::cerr << std::string("ModelBuilder: build failed: ") + e.what() << "\n";
         return false;
     }
+
+    decodedModel.texture = texture;
+    assetMaterials = createModelMaterials(targetScene, decodedModel.materials);
+    return true;
 }
 
 void ModelBuilder::uploadModel(ModelAsset* model, const std::string& targetScene)
 {
 
     Mesh mesh = ModelUploader::uploadDecodedModel(device, assets, targetScene, decodedModel);
+    mesh.materials = std::move(assetMaterials);
 
     if (decodedModel.texture != -1) {
         Material mat;
@@ -222,4 +239,41 @@ void ModelBuilder::uploadModel(ModelAsset* model, const std::string& targetScene
 
     model->hasShadow = computeShadow;
     model->skeleton = std::move(decodedModel.skeleton);
+}
+
+std::vector<Material> ModelBuilder::createModelMaterials(const std::string& targetScene, std::vector<DecodedMaterial> materials)
+{
+    std::vector<Material> outMaterials{};
+       
+    for (auto& mat : materials) {
+        Material targetMat;
+
+        if (!mat.albedoTexture.empty())
+            targetMat.albedoTexture = createTexture(device, assets, targetScene, mat.albedoTexture);
+        else
+            targetMat.albedoTexture = createTexture(device, assets, targetScene, DecodedTexture("assets/textures/whiteTexture.jpg"));
+
+        if (!mat.normalTexture.empty())
+            targetMat.normalTexture = createTexture(device, assets, targetScene, mat.normalTexture, false);
+
+        if (!mat.metallicRoughnessTexture.empty())
+            targetMat.metallicRoughnessTexture = createTexture(device, assets, targetScene, mat.metallicRoughnessTexture, false);
+
+        if (!mat.occlusionTexture.empty())
+            targetMat.occlusionTexture = createTexture(device, assets, targetScene, mat.occlusionTexture, false);
+
+        if (!mat.emissiveTexture.empty())
+            targetMat.emissiveTexture = createTexture(device, assets, targetScene, mat.emissiveTexture);
+
+        targetMat.metallic = mat.metallic;
+        targetMat.roughness = mat.roughness;
+        targetMat.baseColorFactor = mat.baseColorFactor;
+        targetMat.emissiveFactor = mat.emissiveFactor;
+        targetMat.alphaMask = mat.alphaMask;
+        targetMat.alphaCutoff = mat.alphaCutoff;
+
+        outMaterials.push_back(targetMat);
+    }
+
+    return outMaterials;
 }

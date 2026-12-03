@@ -6,6 +6,7 @@
 #include "ModelAsset.h"
 #include "Decoder/IModelDecoder.h"
 #include "../assetManager/TextureManager.h"
+#include <vector>
 
 
 class Device;
@@ -36,8 +37,9 @@ private:
     DecodedModel decodeObj() const;
     DecodedModel decodeGlTF() const;
 
-    bool decodeModel();
+    bool decodeModel(const std::string& targetScene);
     void uploadModel(ModelAsset* model, const std::string& targetScene);
+    std::vector<Material> createModelMaterials(const std::string& targetScene, std::vector<DecodedMaterial> materials);
     
     std::string modelPath = "";
     TextureManager::TextureID texture = -1;
@@ -47,6 +49,8 @@ private:
 
     SourceType source = SourceType::None;
     DecodedModel decodedModel;
+    std::vector<Material> assetMaterials;
+
 
 	bool computeShadow = true;
 

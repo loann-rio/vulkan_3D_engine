@@ -1,6 +1,5 @@
 #include "ModelUploader.h"
 
-#include "../Textures/TextureBuilder.h"
 #include "../assetManager/AssetManager.h"
 #include "../assetManager/TextureManager.h"
 #include "../base/Buffer.h"
@@ -16,27 +15,10 @@
 #include <vector>
 #include <vulkan/vulkan_core.h>
 #include <algorithm>
-#include <cmath>
 #include <iostream>
 #include <string>
 #include <stdexcept>
 #include <glm/fwd.hpp>
-
-namespace {
-	TextureManager::TextureID createTexture(Device& device, AssetManager& assets, const std::string& targetScene, const DecodedTexture& texture, bool srgb = true)
-	{
-		TextureBuilder builder(device);
-		builder.withSRGB(srgb);
-
-		// embedded image, already decoded to RGBA8 by the decoder
-		if (!texture.pixels.empty()) {
-			uint32_t mipLevels = static_cast<uint32_t>(std::floor(std::log2(std::max(texture.width, texture.height)))) + 1;
-			return assets.textures(targetScene).create(builder.fromCharBuffer(texture.pixels, texture.width, texture.height, 4, mipLevels), assets.threads());
-		}
-
-		return assets.textures(targetScene).create(builder.fromFile(texture.path), assets.threads());
-	}
-}
 
 Mesh ModelUploader::uploadDecodedModel(Device& device, AssetManager& assets, const std::string& targetScene, DecodedModel& obj)
 {
@@ -51,7 +33,6 @@ Mesh ModelUploader::uploadDecodedModel(Device& device, AssetManager& assets, con
 	asset.vertexStride = obj.vertices->stride();
 	asset.primitives = obj.primitives;
 	asset.aabb = obj.aabb;
-	asset.materials = uploadMaterialsTextures(device, assets, targetScene, obj.materials);
 
 	return asset;
 }
@@ -204,41 +185,4 @@ void ModelUploader::uploadShaderMaterials(Device& device, Mesh& mesh)
 	);
 
 	device.copyBuffer(stagingBuffer.getBuffer(), mesh.materialBuffer->getBuffer(), bufferSize);
-}
-
-std::vector<Material> ModelUploader::uploadMaterialsTextures(Device& device, AssetManager& assets, const std::string& targetScene, std::vector<DecodedMaterial> materials)
-{
-	std::vector<Material> outMaterials{};
-
-	for (auto mat : materials) {
-		Material targetMat;
-
-		if (!mat.albedoTexture.empty())
-			targetMat.albedoTexture = createTexture(device, assets, targetScene, mat.albedoTexture);
-		else
-			targetMat.albedoTexture = createTexture(device, assets, targetScene, DecodedTexture("assets/textures/whiteTexture.jpg"));
-
-		if (!mat.normalTexture.empty())
-			targetMat.normalTexture = createTexture(device, assets, targetScene, mat.normalTexture, false);
-
-		if (!mat.metallicRoughnessTexture.empty())
-			targetMat.metallicRoughnessTexture = createTexture(device, assets, targetScene, mat.metallicRoughnessTexture, false);
-
-		if (!mat.occlusionTexture.empty())
-			targetMat.occlusionTexture = createTexture(device, assets, targetScene, mat.occlusionTexture, false);
-
-		if (!mat.emissiveTexture.empty())
-			targetMat.emissiveTexture = createTexture(device, assets, targetScene, mat.emissiveTexture);
-
-		targetMat.metallic = mat.metallic;
-		targetMat.roughness = mat.roughness;
-		targetMat.baseColorFactor = mat.baseColorFactor;
-		targetMat.emissiveFactor = mat.emissiveFactor;
-		targetMat.alphaMask = mat.alphaMask;
-		targetMat.alphaCutoff = mat.alphaCutoff;
-
-		outMaterials.push_back(targetMat);
-	}
-
-	return outMaterials;
 }

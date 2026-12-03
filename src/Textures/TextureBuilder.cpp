@@ -242,7 +242,6 @@ std::unique_ptr<TextureObject> TextureBuilder::uploadTexture()
     }
 
     if (source == SourceType::Custom) {
-        existingTexture->updateSampler(minFilter, magFilter, wrapMode);
         return std::move(existingTexture);
     }
 
