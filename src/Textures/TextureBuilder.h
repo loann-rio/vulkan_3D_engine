@@ -1,17 +1,19 @@
 #pragma once
 
-#include <vulkan/vulkan.h>
 #include <string>
 #include <vector>
 #include <memory>
+#include <array>
+#include <cstdint>
+#include <vulkan/vulkan_core.h>
+
+#include "Decoder/ImageDecoder.h"
+#include "TextureObject.h"
 
 class Device;
-class TextureObject;
 class TextureManager;
 
 class TextureBuilder {
-    enum class SourceType { None, Stb, Hdr, Ktx2, Ktx1, FloatArray, RawBuffer, Custom };
-
     template <size_t W, size_t H, size_t D>
     using TextureArray = std::array<std::array<std::array<float, D>, W>, H>;
 
@@ -51,14 +53,18 @@ private:
     uint64_t hash() const;
 
     //// Build ////
-    std::unique_ptr<TextureObject> build();
+    bool build();
+    std::unique_ptr<TextureObject> uploadTexture();
 
 	//// Build helpers ////
-    std::unique_ptr<TextureObject> build2D();
-    std::unique_ptr<TextureObject> buildCubemap();
-    std::unique_ptr<TextureObject> buildFromArray();
-    std::unique_ptr<TextureObject> buildFromCharBuffer();
+    DecodedImage buildFromArray();
+    DecodedImage buildFromCharBuffer();
 
+
+
+    DecodedImage decodedImageToBeUploaded;
+    DecodedCubemap decodedTextureCube;
+    bool isImageDecoded = false;
 
     Device& device;
     std::string path;
@@ -76,9 +82,11 @@ private:
 	// from existing texture
 	std::unique_ptr<TextureObject> existingTexture = nullptr;
 
+    DecodedImage decodedImage;
+
 
     bool forceCubemap = false;
-    bool useSRGB = false;
+    bool useSRGB = true;
     bool useMipmaps = false;
 
     VkFilter minFilter = VK_FILTER_LINEAR;

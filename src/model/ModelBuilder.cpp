@@ -4,10 +4,25 @@
 #include <stdexcept>
 #include <iostream>
 #include <random>
+#include <cctype>
+#include <cstdint>
+#include <exception>
+#include <memory>
+#include <string>
+#include <utility>
 
 #include "Decoder/ObjModelDecoder.h"
 #include "Decoder/GlTFModelDecoder.h"
+#include "Decoder/IModelDecoder.h"
+
 #include "ModelUploader.h"
+#include "ModelAsset.h"
+
+#include "../assetManager/AssetManager.h"
+#include "../assetManager/TextureManager.h"
+#include "../base/Device.h"
+#include "../Textures/TextureBuilder.h"
+#include <vector>
 
 namespace {
 
@@ -21,6 +36,20 @@ namespace {
         std::transform(ext.begin(), ext.end(), ext.begin(),
             [](unsigned char c) { return std::tolower(c); });
         return ext;
+    }
+
+    TextureManager::TextureID createTexture(Device& device, AssetManager& assets, const std::string& targetScene, const DecodedTexture& texture, bool srgb = true)
+    {
+        TextureBuilder builder(device);
+        builder.withSRGB(srgb);
+
+        // embedded image, already decoded to RGBA8 by the decoder
+        if (!texture.pixels.empty()) {
+            uint32_t mipLevels = static_cast<uint32_t>(std::floor(std::log2(std::max(texture.width, texture.height)))) + 1;
+            return assets.textures(targetScene).create(builder.fromCharBuffer(texture.pixels, texture.width, texture.height, 4, mipLevels), assets.threads());
+        }
+
+        return assets.textures(targetScene).create(builder.fromFile(texture.path), assets.threads());
     }
 }
 
@@ -45,7 +74,7 @@ ModelBuilder& ModelBuilder::fromFile(const std::string& path)
         source = SourceType::GlTF;
     }
 
-    modelPath.push_back(path);
+    modelPath = path;
     return *this;
 }
 
@@ -59,7 +88,7 @@ ModelBuilder& ModelBuilder::fromObj(const std::string& path)
         throw std::runtime_error("not compatible type");
 
     source = SourceType::Obj;
-    modelPath.push_back(path);
+    modelPath = path;
     return *this;    
 }
 
@@ -73,7 +102,7 @@ ModelBuilder& ModelBuilder::fromGlTF(const std::string& path)
         throw std::runtime_error("not compatible type");
 
     source = SourceType::GlTF;
-    modelPath.push_back(path);
+    modelPath = path;
     return *this;
 }
 
@@ -87,9 +116,9 @@ ModelBuilder& ModelBuilder::fromDecodedModel(DecodedModel decodedModelParam)
     return *this;
 }
 
-ModelBuilder& ModelBuilder::withTexture(TextureManager::TextureID texture)
+ModelBuilder& ModelBuilder::withTexture(TextureManager::TextureID _texture)
 {
-    textures.push_back(texture);
+    texture = _texture;
     return *this;
 }
 
@@ -118,29 +147,54 @@ uint64_t ModelBuilder::hash() const
         return h;
     }
 
-    for (auto path: modelPath)
-        combine(h, strHash(path));
-
-    for (auto tex : textures)
-        combine(h, intHash(tex));
+    combine(h, strHash(modelPath));
+    combine(h, intHash(texture));
 
     return h;
 }
 
-std::unique_ptr<ModelAsset> ModelBuilder::build(const std::string& targetScene)
+DecodedModel ModelBuilder::decodeObj() const
+{
+    if (modelPath == "") {
+        throw std::runtime_error("path cannot be empty for obj");
+    }
+
+    ObjModelDecoder decoder;
+    if (!decoder.canDecode(modelPath)) {
+        throw std::runtime_error("obj not suported by decoder");
+    }
+
+    return decoder.decode(modelPath);
+}
+
+DecodedModel ModelBuilder::decodeGlTF() const
+{
+
+    if (modelPath == "") {
+        throw std::runtime_error("path cannot be empty for gltf");
+    }
+
+    GlTFModelDecoder decoder;
+    if (!decoder.canDecode(modelPath)) {
+        throw std::runtime_error("obj not suported by decoder");
+    }
+
+    return decoder.decode(modelPath);
+}
+
+bool ModelBuilder::decodeModel(const std::string& targetScene)
 {
     try {
         switch (source)
         {
             case ModelBuilder::SourceType::GlTF:
-                return buildGlTF(targetScene);
-
+                decodedModel = decodeGlTF();
+                break;
             case ModelBuilder::SourceType::Obj:
-                return buildObj(targetScene);
-
+                decodedModel = decodeObj();
+                break;
 			case ModelBuilder::SourceType::Decoded:
-				return buildDecodedModel(targetScene);        
-
+                break;
             case ModelBuilder::SourceType::None:
             default:
                 throw std::runtime_error("no suported file provided");
@@ -150,137 +204,76 @@ std::unique_ptr<ModelAsset> ModelBuilder::build(const std::string& targetScene)
     catch (const std::exception& e)
     {
         std::cerr << std::string("ModelBuilder: build failed: ") + e.what() << "\n";
-        return nullptr;
+        return false;
     }
+
+    decodedModel.texture = texture;
+    assetMaterials = createModelMaterials(targetScene, decodedModel.materials);
+    return true;
 }
 
-std::unique_ptr<ModelAsset> ModelBuilder::buildObj(const std::string& targetScene)
+void ModelBuilder::uploadModel(ModelAsset* model, const std::string& targetScene)
 {
-    if (modelPath.empty()) {
-        throw std::runtime_error("path cannot be empty for obj");
-    }
 
-    std::unique_ptr<ModelAsset> fullModel = std::make_unique<ModelAsset>();
+    Mesh mesh = ModelUploader::uploadDecodedModel(device, assets, targetScene, decodedModel);
+    mesh.materials = std::move(assetMaterials);
 
-    size_t i = 0;
-    for (auto modelFilePath : modelPath)
-    {
-        if (modelFilePath.empty()) {
-            throw std::runtime_error("path cannot be empty for obj");
-        }
-
-        ObjModelDecoder decoder;
-        if (!decoder.canDecode(modelFilePath)) {
-            throw std::runtime_error("obj not suported by decoder");
-        }
-
-        DecodedModel decodedModel = decoder.decode(modelFilePath);
-
-
-        ModelLOD model = ModelUploader::uploadDecodedModel(device, assets, targetScene, decodedModel);
-
-        if (i < textures.size())
-        {
-            Material mat;
-            mat.albedoTexture = textures[i++];
-            model.materials.push_back(mat);
-        }
-
-        if (model.materials.empty()) {
-            Material mat;
-            TextureBuilder builder(device);
-            mat.albedoTexture = assets.textures(targetScene).create(builder.fromFile("assets/textures/whiteTexture.jpg"));
-            model.materials.push_back(mat);
-        }
-
-        fullModel->lods.push_back(std::move(model));
-		fullModel->hasShadow = computeShadow;
-    }
-
-    return fullModel;
-
-}
-
-std::unique_ptr<ModelAsset> ModelBuilder::buildDecodedModel(const std::string& targetScene)
-{
-    std::unique_ptr<ModelAsset> fullModel = std::make_unique<ModelAsset>();
-
-    ModelLOD model = ModelUploader::uploadDecodedModel(device, assets, targetScene, decodedModel);
-
-    if (textures.size())
-    {
-        model.materials.clear();
+    if (decodedModel.texture != -1) {
         Material mat;
-        mat.albedoTexture = textures[0];
-        model.materials.push_back(mat);
+        mat.albedoTexture = decodedModel.texture;
+        mesh.materials.push_back(mat);
     }
 
-    if (model.materials.empty()) {
-        Material mat;   
+    if (mesh.materials.empty()) {
+        Material mat;
         TextureBuilder builder(device);
-        mat.albedoTexture = assets.textures(targetScene).create(builder.fromFile("assets/textures/whiteTexture.jpg"));
-        model.materials.push_back(mat);
+        mat.albedoTexture = assets.textures(targetScene).create(builder.fromFile("assets/textures/whiteTexture.jpg"), assets.threads());
+        mesh.materials.push_back(mat);
     }
 
-    fullModel->lods.push_back(std::move(model));
-    fullModel->hasShadow = computeShadow;
-    fullModel->aabb = decodedModel.aabb;
-    fullModel->skeleton = std::move(decodedModel.skeleton);
+    if (source == ModelBuilder::SourceType::GlTF)
+        ModelUploader::uploadShaderMaterials(device, mesh);
 
-    return fullModel;
+    model->mesh = std::move(mesh);
+    model->hasMesh = true;
+
+    model->hasShadow = computeShadow;
+    model->skeleton = std::move(decodedModel.skeleton);
 }
 
-std::unique_ptr<ModelAsset> ModelBuilder::buildGlTF(const std::string& targetScene)
+std::vector<Material> ModelBuilder::createModelMaterials(const std::string& targetScene, std::vector<DecodedMaterial> materials)
 {
+    std::vector<Material> outMaterials{};
+       
+    for (auto& mat : materials) {
+        Material targetMat;
 
-    if (modelPath.empty()) {
-        throw std::runtime_error("path cannot be empty for obj");
+        if (!mat.albedoTexture.empty())
+            targetMat.albedoTexture = createTexture(device, assets, targetScene, mat.albedoTexture);
+        else
+            targetMat.albedoTexture = createTexture(device, assets, targetScene, DecodedTexture("assets/textures/whiteTexture.jpg"));
+
+        if (!mat.normalTexture.empty())
+            targetMat.normalTexture = createTexture(device, assets, targetScene, mat.normalTexture, false);
+
+        if (!mat.metallicRoughnessTexture.empty())
+            targetMat.metallicRoughnessTexture = createTexture(device, assets, targetScene, mat.metallicRoughnessTexture, false);
+
+        if (!mat.occlusionTexture.empty())
+            targetMat.occlusionTexture = createTexture(device, assets, targetScene, mat.occlusionTexture, false);
+
+        if (!mat.emissiveTexture.empty())
+            targetMat.emissiveTexture = createTexture(device, assets, targetScene, mat.emissiveTexture);
+
+        targetMat.metallic = mat.metallic;
+        targetMat.roughness = mat.roughness;
+        targetMat.baseColorFactor = mat.baseColorFactor;
+        targetMat.emissiveFactor = mat.emissiveFactor;
+        targetMat.alphaMask = mat.alphaMask;
+        targetMat.alphaCutoff = mat.alphaCutoff;
+
+        outMaterials.push_back(targetMat);
     }
 
-    std::unique_ptr<ModelAsset> fullModel = std::make_unique<ModelAsset>();
-
-    size_t i = 0;
-    for (auto modelFilePath : modelPath)
-    {
-        if (modelFilePath.empty()) {
-            throw std::runtime_error("path cannot be empty for obj");
-        }
-
-        GlTFModelDecoder decoder;
-        if (!decoder.canDecode(modelFilePath)) {
-            throw std::runtime_error("obj not suported by decoder");
-        }
-
-        DecodedModel decodedModel = decoder.decode(modelFilePath);
-
-        ModelLOD model = ModelUploader::uploadDecodedModel(device, assets, targetScene, decodedModel);
-
-        // if there is more than one model, each with texture
-        if (i < textures.size())
-        {
-            Material mat;
-            mat.albedoTexture = textures[i++];
-            model.materials.push_back(mat);
-        }
-
-        if (model.materials.empty()) {
-            Material mat;
-            TextureBuilder builder(device);
-            mat.albedoTexture = assets.textures(targetScene).create(builder.fromFile("assets/textures/whiteTexture.jpg"));
-            model.materials.push_back(mat);
-        }
-
-        ModelUploader::uploadShaderMaterials(device, model);
-
-        if (fullModel->lods.empty())
-            fullModel->skeleton = std::move(decodedModel.skeleton);
-
-        fullModel->lods.push_back(std::move(model));
-    }
-
-    return fullModel;
-
+    return outMaterials;
 }
-
-
-

@@ -4,12 +4,11 @@
 
 #include "../assetManager/AssetManager.h"
 
-// vulkan headers
-#include <vulkan/vulkan.h>
-
 // std lib headers
 #include <vector>
 #include <memory>
+#include <cstdint>
+#include <vulkan/vulkan_core.h>
 
 class PassTarget;
 
@@ -34,12 +33,12 @@ public:
 
     VkExtent2D getSwapChainExtent() const { return swapChainExtent; }
 
-    uint32_t width() { return swapChainExtent.width; }
-    uint32_t height() { return swapChainExtent.height; }
+    uint32_t width() const { return swapChainExtent.width; }
+    uint32_t height() const { return swapChainExtent.height; }
 
     void createFramebuffers(AssetManager& assets, PassTarget* textureTarget, VkRenderPass renderPass);
 
-    float extentAspectRatio() {
+    float extentAspectRatio() const {
         return static_cast<float>(swapChainExtent.width) / static_cast<float>(swapChainExtent.height);
     }
 

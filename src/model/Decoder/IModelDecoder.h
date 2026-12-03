@@ -14,7 +14,6 @@
 
 #include "../../assetManager/TextureManager.h"
 
-
 #include "../Vertex/IVertexData.h"
 #include "../Animation/Skeleton.h"
 #include "../BoundingBox.h"
@@ -87,6 +86,10 @@ struct DecodedModel {
     std::vector<uint32_t> indices;
     std::vector<Primitive> primitives;
     std::vector<DecodedMaterial> materials;
+    
+    std::vector<DecodedTexture> textures;
+    TextureManager::TextureID texture;
+
     BoundingBox aabb;
 
 	Skeleton skeleton;

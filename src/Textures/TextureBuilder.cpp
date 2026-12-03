@@ -9,6 +9,14 @@
 
 #include <stdexcept>
 #include <iostream>
+#include <atomic>
+#include <cstdint>
+#include <exception>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
+#include <vulkan/vulkan_core.h>
 
 TextureBuilder::TextureBuilder(Device& device)
     : device(device)
@@ -16,11 +24,6 @@ TextureBuilder::TextureBuilder(Device& device)
 
 //// Input sources ////
 
-/// <summary>
-/// small setter for file path, save the extension
-/// </summary>
-/// <param name="p"></param>
-/// <returns></returns>
 TextureBuilder& TextureBuilder::fromFile(const std::string& p)
 {
     path = p;
@@ -40,9 +43,6 @@ TextureBuilder& TextureBuilder::fromFile(const std::string& p)
     return *this;
 }
 
-/// <summary>
-/// small setter for KTX2 file path
-/// </summary>
 TextureBuilder& TextureBuilder::fromKTX2(const std::string& p)
 {
     path = p;
@@ -50,9 +50,6 @@ TextureBuilder& TextureBuilder::fromKTX2(const std::string& p)
     return *this;
 }
 
-/// <summary>
-/// small setter for KTX file path
-/// </summary>
 TextureBuilder& TextureBuilder::fromKTX(const std::string& p)
 {
     path = p;
@@ -60,9 +57,6 @@ TextureBuilder& TextureBuilder::fromKTX(const std::string& p)
     return *this;
 }
 
-/// <summary>
-/// small setter for HDR file path
-/// </summary>
 TextureBuilder& TextureBuilder::fromHDR(const std::string& p)
 {
     path = p;
@@ -70,9 +64,6 @@ TextureBuilder& TextureBuilder::fromHDR(const std::string& p)
     return *this;
 }
 
-/// <summary>
-/// small setter for STB file path
-/// </summary>
 TextureBuilder& TextureBuilder::fromSTB(const std::string& p)
 {
     path = p;
@@ -123,118 +114,78 @@ TextureBuilder& TextureBuilder::fromCharBuffer(std::vector<unsigned char> buffer
 	return *this;
 }
 
-/// <summary>
-/// small setter to enable/disable sRGB sampling
-/// </summary>
 TextureBuilder& TextureBuilder::withSRGB(bool enable)
 {
     useSRGB = enable;
     return *this;
 }
 
-/// <summary>
-/// small setter to enable/disable mipmaps
-/// </summary>
 TextureBuilder& TextureBuilder::withMipmaps(bool enable)
 {
     useMipmaps = enable;
     return *this;
 }
 
-/// <summary>
-/// small setter to force cubemap creation
-/// </summary>
 TextureBuilder& TextureBuilder::asCubemap(bool enable)
 {
     forceCubemap = enable;
     return *this;
 }
 
-/// <summary>
-/// small setter for minification filter
-/// </summary>
 TextureBuilder& TextureBuilder::withMinFilter(VkFilter f)
 {
     minFilter = f;
     return *this;
 }
 
-/// <summary>
-/// small setter for magnification filter
-/// </summary>
 TextureBuilder& TextureBuilder::withMagFilter(VkFilter f)
 {
     magFilter = f;
     return *this;
 }
 
-/// <summary>
-/// small setter for sampler wrap mode
-/// </summary>
 TextureBuilder& TextureBuilder::withWrap(VkSamplerAddressMode mode)
 {
     wrapMode = mode;
     return *this;
 }
 
-/// <summary>
-/// builds the texture based on the set options
-/// </summary>
-std::unique_ptr<TextureObject> TextureBuilder::build()
+bool TextureBuilder::build()
 {
-    try {
-        switch (source) {
-        case SourceType::RawBuffer: return buildFromCharBuffer();
-        case SourceType::FloatArray: return buildFromArray();
-        case SourceType::Custom: return std::move(existingTexture);
-        case SourceType::Stb:
-        case SourceType::Hdr:
-        case SourceType::Ktx1: 
-        case SourceType::Ktx2:
-            return forceCubemap ? buildCubemap() : build2D();
-        default: throw std::runtime_error("TextureBuilder: No valid source set");
-        }
+    if (source == SourceType::None)
+        throw std::runtime_error("TextureBuilder: No source type set");
+    
+    if (source == SourceType::RawBuffer) {
+        decodedImageToBeUploaded = buildFromCharBuffer();
+        isImageDecoded = true;
+        return true;
     }
-    catch (const std::exception& e) 
-    {
-        std::cerr << std::string("TextureBuilder: build failed: ") + e.what() << "\n";
-        return nullptr;
-	}   
-}
 
-/// <summary>
-/// builds a 2D texture
-/// </summary>
-std::unique_ptr<TextureObject> TextureBuilder::build2D()
-{
-    if (path.empty())
-        throw std::runtime_error("TextureBuilder: No input path set");
+    if (source == SourceType::FloatArray) {
+        decodedImageToBeUploaded = buildFromArray();
+        isImageDecoded = true;
+        return true ;
+    }
 
-	auto texture = TextureAssetLoader::load(device, path, useMipmaps);
+    if (source == SourceType::Custom) {
+        isImageDecoded = true;
+        return true;
+    }
 
-    // Update sampler parameters
-    texture->updateSampler(minFilter, magFilter, wrapMode);
-
-    return texture;
-}
-
-/// <summary>
-/// builds a cubemap texture
-/// </summary>
-std::unique_ptr<TextureObject> TextureBuilder::buildCubemap()
-{
     if (path.empty())
         throw std::runtime_error("TextureBuilder: No input path set");
     
-    auto texture = TextureAssetLoader::loadCubemap(device, path);
+    
+    if (forceCubemap)
+        decodedTextureCube = TextureAssetLoader::loadCubemap(device, path);
+    else
+        decodedImageToBeUploaded = TextureAssetLoader::load(device, path, useMipmaps);
 
-    // Update sampler parameters
-    texture->updateSampler(minFilter, magFilter, wrapMode);
-
-	return texture;
+    isImageDecoded = true;
+    return true;
 }
 
-std::unique_ptr<TextureObject> TextureBuilder::buildFromArray()
+DecodedImage TextureBuilder::buildFromArray()
 {
     if (arrayPixels.empty())
         throw std::runtime_error("TextureBuilder: Array source is empty");
@@ -253,10 +204,10 @@ std::unique_ptr<TextureObject> TextureBuilder::buildFromArray()
         (arrayD == 3) ? VK_FORMAT_R32G32B32_SFLOAT :
         VK_FORMAT_R32G32B32A32_SFLOAT;
 
-    return TextureUploader::upload2D(device, img, false, useSRGB);
+    return img;
 }
 
-std::unique_ptr<TextureObject> TextureBuilder::buildFromCharBuffer()
+DecodedImage TextureBuilder::buildFromCharBuffer()
 {
     if (charBuffer.empty())
         throw std::runtime_error("TextureBuilder: char buffer source is empty");
@@ -275,7 +226,32 @@ std::unique_ptr<TextureObject> TextureBuilder::buildFromCharBuffer()
         (arrayD == 3) ? VK_FORMAT_R8G8B8_UNORM :
         VK_FORMAT_R8G8B8A8_UNORM;
     
-    return TextureUploader::upload2D(device, img, useMipmaps, useSRGB);
+    return img;
+}
+
+
+std::unique_ptr<TextureObject> TextureBuilder::uploadTexture()
+{
+    if (!isImageDecoded) return nullptr;
+
+    if (forceCubemap) {
+        std::unique_ptr<TextureObject> texture;
+        texture = TextureAssetLoader::loadFromDecoded(device, decodedTextureCube, /*srgb=*/false);
+        texture->updateSampler(minFilter, magFilter, wrapMode);
+        return std::move(texture);
+    }
+
+    if (source == SourceType::Custom) {
+        return std::move(existingTexture);
+    }
+
+    if (source == SourceType::Ktx1 || source == SourceType::Ktx2) {
+        std::unique_ptr<TextureObject> texture = TextureAssetLoader::loadFromDecoded(device, decodedImageToBeUploaded, /*useMipmap=*/useMipmaps, /*srgb=*/(!decodedImageToBeUploaded.isFloat) && useSRGB);
+        texture->updateSampler(minFilter, magFilter, wrapMode);
+        return std::move(texture);
+    }
+
+    return TextureUploader::upload2D(device, decodedImageToBeUploaded, useMipmaps, (!decodedImageToBeUploaded.isFloat) && useSRGB);
 }
 
 TextureBuilder& TextureBuilder::fromTextureInfo(VkImageCreateInfo imageInfo, VkImageViewCreateInfo viewInfo, VkSamplerCreateInfo samplerInfo, VkImageLayout initImageLayout, uint32_t layerCount)
@@ -376,5 +352,4 @@ uint64_t TextureBuilder::hash() const
     }
 
     return h;
-
 }

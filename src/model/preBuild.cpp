@@ -106,7 +106,7 @@ ModelManager::ModelID PrebuiltModel::createPlane(Device& device, AssetManager& a
     ModelBuilder builder(device, assets);
     builder.fromDecodedModel(buildPlaneModel(width, depth, widthDetail, depthDetail, color, UVfactor, "generated_plane"));
 
-    return assets.models(targetScene).create(builder);
+    return assets.models(targetScene).create(builder, assets.threads());
 }
 
 /// <summary>
@@ -120,12 +120,12 @@ ModelManager::ModelID PrebuiltModel::createPlane(Device& device, AssetManager& a
 ModelManager::ModelID PrebuiltModel::createPlane(Device& device, AssetManager& assets, std::string& targetScene, const unsigned int detail, const float sizePlane, glm::vec3 color, const std::string texturePath, float uvFactor)
 {
     TextureBuilder textBuilder(device);
-    auto texture = assets.textures(targetScene).create(textBuilder.fromFile(texturePath));
+    auto texture = assets.textures(targetScene).create(textBuilder.fromFile(texturePath), assets.threads());
 
     ModelBuilder builder(device, assets);
     builder.fromDecodedModel(buildPlaneModel(sizePlane, sizePlane, detail, detail, color, uvFactor, "generated_plane_detail")).withTexture(texture);
 
-    return assets.models(targetScene).create(builder);
+    return assets.models(targetScene).create(builder, assets.threads());
 }
 /*
 

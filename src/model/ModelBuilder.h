@@ -1,10 +1,12 @@
 #pragma once
 
 #include <string>
-#include <vector>
-#include <memory>
+#include <cstdint>
 
 #include "ModelAsset.h"
+#include "Decoder/IModelDecoder.h"
+#include "../assetManager/TextureManager.h"
+#include <vector>
 
 
 class Device;
@@ -30,26 +32,25 @@ public:
 
 private:
 
-    //// Hash for caching ////
     uint64_t hash() const;
 
-    //// Build ////
-    std::unique_ptr<ModelAsset> build(const std::string& targetScene);
-    
-    std::unique_ptr<ModelAsset> buildObj(const std::string& targetScene);
-    std::unique_ptr<ModelAsset> buildGlTF(const std::string& targetScene);
-    std::unique_ptr<ModelAsset> buildDecodedModel(const std::string& targetScene);
+    DecodedModel decodeObj() const;
+    DecodedModel decodeGlTF() const;
 
-    std::vector<std::string> modelPath{};
-    std::vector<TextureManager::TextureID> textures{};
+    bool decodeModel(const std::string& targetScene);
+    void uploadModel(ModelAsset* model, const std::string& targetScene);
+    std::vector<Material> createModelMaterials(const std::string& targetScene, std::vector<DecodedMaterial> materials);
+    
+    std::string modelPath = "";
+    TextureManager::TextureID texture = -1;
 
     Device& device;
     AssetManager& assets;
 
-    // Selected decoder type
     SourceType source = SourceType::None;
-
     DecodedModel decodedModel;
+    std::vector<Material> assetMaterials;
+
 
 	bool computeShadow = true;
 

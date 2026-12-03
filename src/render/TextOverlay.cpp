@@ -151,7 +151,7 @@ void TextOverlay::prepareResources(DescriptorPool& pool)
 	std::vector<unsigned char> pixels = std::vector<unsigned char>(rgbaPixels, rgbaPixels + (fontWidth * fontHeight * 4));
 		
 	TextureBuilder builder(device);
-	texture = assets.textures().create(builder.fromCharBuffer(pixels, fontWidth, fontHeight, 4, 1));
+	texture = assets.textures().createNow(builder.fromCharBuffer(pixels, fontWidth, fontHeight, 4, 1));
 
 	delete[] rgbaPixels;
 

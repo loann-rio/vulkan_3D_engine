@@ -1,8 +1,11 @@
 #pragma once
 
-#include <vulkan/vulkan.h>
+#include <vulkan/vulkan_core.h>
+#include <cstdint>
 
 class Device;
+
+enum class SourceType { None, Stb, Hdr, Ktx2, Ktx1, FloatArray, RawBuffer, Custom };
 
 class TextureObject {
 private:

@@ -1,29 +1,25 @@
 #pragma once
 
 #include "BaseRenderPass.h"
-#include "../../base/Swap_chain.h"
-#include "../../objects/BasicUI.h"
-#include "../RenderSystem.h"
 
 #include <vulkan/vulkan_core.h>
-
+#include <memory>
 
 class Device;
 class AssetManager;
+class ObjectManager;
+class RenderSystem;
+class FrameInfo;
+class Swap_chain;
 
 class PostProPass : public BaseRenderPass
 {
 public:
-	PostProPass(Device& device_, AssetManager& assets_, Swap_chain* swapchain)
-		: BaseRenderPass(device_, assets_) {
-		createRenderPass(
-			swapchain->getSwapChainImageFormat(),
-			swapchain->getSwapChainDepthFormat()
-		);
-
-		createRenderSystems();
-
-	}
+	PostProPass(
+		Device& device_, 
+		AssetManager& assets_, 
+		Swap_chain* swapchain
+	);
 
 	void recordPass(
 		ObjectManager& objectManager,

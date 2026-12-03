@@ -4,10 +4,12 @@
 #include "ModelManager.h"
 #include "TextureManager.h"
 #include "GameObjectManager.h"
+#include "ThreadPool.h"
 #include <memory>
-#include <stdexcept>
 #include <utility>
 #include <string>
+#include <unordered_map>
+#include <vector>
 
 struct Scene {
     std::unique_ptr<ModelManager> modelMgr;
@@ -26,6 +28,14 @@ public:
         createNewScene("default");
         createNewScene("fix_elements");
     };
+
+    ~AssetManager(){
+        scenes.clear();
+    };
+
+    ThreadPool& threads() {
+        return *threadPool;
+    }
 
     
     TextureManager& textures(std::string targetScene = "") { 
@@ -57,7 +67,6 @@ public:
         currentSceneName = newSceneName;
     }
 
-    std::unordered_map<std::string, std::unique_ptr<Scene>> scenes{};
     
     void createNewScene(std::string sceneName) {
         auto newScene = std::make_unique<Scene>();
@@ -69,6 +78,24 @@ public:
         scenes[sceneName] = std::move(newScene);
     };
 
+    std::vector<std::unique_ptr<ModelManager::UploadedModel>> uploadPendingAssets() {
+        std::vector<std::unique_ptr<ModelManager::UploadedModel>> uploaded;
+        for (auto& [name, scene] : scenes) {
+            scene->textureMgr->uploadPendingTextures();
+            scene->modelMgr->uploadPendingModels(uploaded);
+        }
+        return uploaded;
+    }
+
+    bool hasScene(std::string nameScene) {
+        return scenes.find(nameScene) == scenes.end();
+    }
+
 private:
+    std::unique_ptr<ThreadPool> threadPool = std::make_unique<ThreadPool>();
+
     std::string currentSceneName = "default";
+
+    std::unordered_map<std::string, std::unique_ptr<Scene>> scenes{};
+
 };

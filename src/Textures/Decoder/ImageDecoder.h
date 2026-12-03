@@ -1,14 +1,12 @@
 #pragma once
 
 #include <algorithm> 
-#include <memory>
 #include <string>   
 #include <vector>
 #include <array>
 
 #include <filesystem>
-
-#include <vulkan/vulkan.h>
+#include <vulkan/vulkan_core.h>
 
 namespace imDecoder {
 

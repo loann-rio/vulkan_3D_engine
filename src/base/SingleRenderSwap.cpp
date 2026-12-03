@@ -103,7 +103,7 @@ void SingleSwapChain::createDepthResources()
     samplerInfo.maxLod = 100.0f;
 
     TextureBuilder builder(device);
-    textureTargetDepth = assets.textures().create(builder.fromTextureInfo(imageInfo, viewInfo, samplerInfo, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL));
+    textureTargetDepth = assets.textures().createNow(builder.fromTextureInfo(imageInfo, viewInfo, samplerInfo, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL));
     
 }
 
@@ -155,7 +155,7 @@ void SingleSwapChain::createColorResources()
     samplerInfo.maxLod = 100.0f;
 
     TextureBuilder builder(device);
-    textureTargetColor = assets.textures().create(builder.fromTextureInfo(imageInfo, viewInfo, samplerInfo, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL));
+    textureTargetColor = assets.textures().createNow(builder.fromTextureInfo(imageInfo, viewInfo, samplerInfo, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL));
 }
 
 void SingleSwapChain::createRenderPass()

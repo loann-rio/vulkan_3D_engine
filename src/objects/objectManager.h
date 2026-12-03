@@ -1,33 +1,22 @@
 #pragma once
 
 #include <vector>
-#include <future>
-#include <typeindex>
 #include <cstdint>
+#include <memory>
+#include <string>
 #include <../json.hpp>
-
-#include "GameObject.h"
-
-#include "../assetManager/AssetManager.h"
-#include "../model/ModelAsset.h"
-#include "../base/descriptors.h"
-#include "../Scene/SceneLoader.h"
 
 using json = nlohmann::json;
 
 class GameObject;
-
-/// <summary>
-/// Represents a future game object with associated model information and instances.
-/// </summary>
-struct futureObject {
-    ModelType type;
-    GameObject::id_t id; 
-    std::vector<ModelInstance> instances{};
-    bool saveable = true;
-    ModelManager::ModelID modelID;
-    std::string targetScene;
-}; 
+class Device;
+class AssetManager;
+class ModelAsset;
+class DescriptorPool;
+class DescriptorSetLayout;
+enum class ModelType;
+struct TransformComponent;
+enum class PrimitivesModelType;
 
 struct ComputeObject {
     bool enable{ false };
@@ -46,20 +35,14 @@ public:
     ObjectManager& operator=(const ObjectManager&) = delete;
 
     ObjectManager(Device& device, AssetManager& assetManager);
-
     ~ObjectManager() { globalPool = nullptr; }
 	
 	void loadHardcodedObjects(); 
 	void updateObjectManager();
-    void pushGameObject(std::unique_ptr<GameObject> gameObject, const std::string& targetScene = "");
 
 	void createPrimitive(PrimitivesModelType type, int detail, TransformComponent transform, const std::string& name = "", const std::string& filePathTexture = "", const std::string& targetScene = "");
 
-    void loadObjectAsync(Device& device, AssetManager& assets, const std::string& filePath, TransformComponent transform, const std::string& name = "", const std::string& targetScene = "");
-    void loadObjectAsync(Device& device, AssetManager& assets, const std::string& filePath, const std::string filePathTexture, TransformComponent transform, const std::string& name = "", const std::string& targetScene = "");
-
-    void pushFuture(std::future<std::vector<futureObject>> futures);
-
+    void loadObject(Device& device, AssetManager& assets, ModelType type, const std::string& filePath, TransformComponent transform, const std::string& name = "", const std::string& targetScene = "", const std::string& filePathTexture = "");
 
     void requestSwitchScene(std::string newScene) { newSceneName = newScene; }
     DescriptorPool* getPool() const { return globalPool.get(); }
@@ -68,7 +51,8 @@ public:
     std::string mainSkybox = "cubemap";
     std::string currentScene = "test5";
 
-    void createDescriptorSet(ModelAsset* model, const std::string& targetScene);
+    bool createDescriptorSet(ModelAsset* model, const std::string& targetScene, int frameIndex = -1);
+    void updatePendingTextures(int frameIndex);
 
     std::vector<ComputeObject> computeList{};
 
@@ -78,7 +62,19 @@ private:
     Device& device;
     AssetManager& assetManager;
 
-    std::vector<std::future<std::vector<futureObject>>> futureGameObjectslist;
+    std::unique_ptr<DescriptorPool> globalPool{};
+    std::unique_ptr<DescriptorSetLayout> gltfTextureSetLayout{};
+    std::unique_ptr<DescriptorSetLayout> objTextureSetLayout{};
 
-    std::unique_ptr<DescriptorPool> globalPool{};    
+    uint64_t whiteTexture = 0;
+    uint64_t flatNormalTexture = 0;
+    uint64_t blackTexture = 0;
+
+    struct ModelWithPendingTextures {
+        uint64_t modelId;
+        std::string targetScene;
+        int framesToUpdate;
+    };
+
+    std::vector<ModelWithPendingTextures> modelsWithPendingTextures{};
 };
