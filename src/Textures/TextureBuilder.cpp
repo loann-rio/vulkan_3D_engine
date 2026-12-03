@@ -24,11 +24,6 @@ TextureBuilder::TextureBuilder(Device& device)
 
 //// Input sources ////
 
-/// <summary>
-/// small setter for file path, save the extension
-/// </summary>
-/// <param name="p"></param>
-/// <returns></returns>
 TextureBuilder& TextureBuilder::fromFile(const std::string& p)
 {
     path = p;
@@ -48,9 +43,6 @@ TextureBuilder& TextureBuilder::fromFile(const std::string& p)
     return *this;
 }
 
-/// <summary>
-/// small setter for KTX2 file path
-/// </summary>
 TextureBuilder& TextureBuilder::fromKTX2(const std::string& p)
 {
     path = p;
@@ -58,9 +50,6 @@ TextureBuilder& TextureBuilder::fromKTX2(const std::string& p)
     return *this;
 }
 
-/// <summary>
-/// small setter for KTX file path
-/// </summary>
 TextureBuilder& TextureBuilder::fromKTX(const std::string& p)
 {
     path = p;
@@ -68,9 +57,6 @@ TextureBuilder& TextureBuilder::fromKTX(const std::string& p)
     return *this;
 }
 
-/// <summary>
-/// small setter for HDR file path
-/// </summary>
 TextureBuilder& TextureBuilder::fromHDR(const std::string& p)
 {
     path = p;
@@ -78,9 +64,6 @@ TextureBuilder& TextureBuilder::fromHDR(const std::string& p)
     return *this;
 }
 
-/// <summary>
-/// small setter for STB file path
-/// </summary>
 TextureBuilder& TextureBuilder::fromSTB(const std::string& p)
 {
     path = p;
@@ -131,63 +114,42 @@ TextureBuilder& TextureBuilder::fromCharBuffer(std::vector<unsigned char> buffer
 	return *this;
 }
 
-/// <summary>
-/// small setter to enable/disable sRGB sampling
-/// </summary>
 TextureBuilder& TextureBuilder::withSRGB(bool enable)
 {
     useSRGB = enable;
     return *this;
 }
 
-/// <summary>
-/// small setter to enable/disable mipmaps
-/// </summary>
 TextureBuilder& TextureBuilder::withMipmaps(bool enable)
 {
     useMipmaps = enable;
     return *this;
 }
 
-/// <summary>
-/// small setter to force cubemap creation
-/// </summary>
 TextureBuilder& TextureBuilder::asCubemap(bool enable)
 {
     forceCubemap = enable;
     return *this;
 }
 
-/// <summary>
-/// small setter for minification filter
-/// </summary>
 TextureBuilder& TextureBuilder::withMinFilter(VkFilter f)
 {
     minFilter = f;
     return *this;
 }
 
-/// <summary>
-/// small setter for magnification filter
-/// </summary>
 TextureBuilder& TextureBuilder::withMagFilter(VkFilter f)
 {
     magFilter = f;
     return *this;
 }
 
-/// <summary>
-/// small setter for sampler wrap mode
-/// </summary>
 TextureBuilder& TextureBuilder::withWrap(VkSamplerAddressMode mode)
 {
     wrapMode = mode;
     return *this;
 }
 
-/// <summary>
-/// builds the texture based on the set options
-/// </summary>
 bool TextureBuilder::build()
 {
     if (source == SourceType::None)
@@ -291,7 +253,6 @@ std::unique_ptr<TextureObject> TextureBuilder::uploadTexture()
     }
 
     return TextureUploader::upload2D(device, decodedImageToBeUploaded, useMipmaps, (!decodedImageToBeUploaded.isFloat) && useSRGB);
-
 }
 
 TextureBuilder& TextureBuilder::fromTextureInfo(VkImageCreateInfo imageInfo, VkImageViewCreateInfo viewInfo, VkSamplerCreateInfo samplerInfo, VkImageLayout initImageLayout, uint32_t layerCount)
