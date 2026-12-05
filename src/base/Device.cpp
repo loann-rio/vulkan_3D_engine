@@ -5,6 +5,19 @@
 #include <iostream>
 #include <set>
 #include <unordered_set>
+#include <algorithm>
+#include <cstdint>
+#include <mutex>
+#include <stdexcept>
+#include <string>
+#include <thread>
+#include <vector>
+#include <GLFW/glfw3.h>
+#include <imgui_impl_vulkan.h>
+#include <vulkan/vk_platform.h>
+#include <vulkan/vulkan_core.h>
+
+#include "Window.h"
 
 
 // local callback functions
@@ -18,7 +31,7 @@ static VKAPI_ATTR VkBool32 VKAPI_CALL debugCallback(
     return VK_FALSE;
 }
 
-VkResult CreateDebugUtilsMessengerEXT(
+static VkResult CreateDebugUtilsMessengerEXT(
     VkInstance instance,
     const VkDebugUtilsMessengerCreateInfoEXT* pCreateInfo,
     const VkAllocationCallbacks* pAllocator,
@@ -34,7 +47,7 @@ VkResult CreateDebugUtilsMessengerEXT(
     }
 }
 
-void DestroyDebugUtilsMessengerEXT(
+static void DestroyDebugUtilsMessengerEXT(
     VkInstance instance,
     VkDebugUtilsMessengerEXT debugMessenger,
     const VkAllocationCallbacks* pAllocator) {
@@ -55,6 +68,7 @@ Device::Device(Window& window) : window{ window } {
     createLogicalDevice();
     createCommandPool();
     createTransferPool();
+    createTransferBatch();
 }
 
 Device::~Device() {
@@ -80,6 +94,25 @@ Device::~Device() {
 
     vkDestroySurfaceKHR(instance, surface_, nullptr);
     vkDestroyInstance(instance, nullptr);
+
+    for (auto& batch : uploadBatches) {
+        if (batch.transferComplete != VK_NULL_HANDLE) {
+            vkDestroySemaphore(device_, batch.transferComplete, nullptr);
+            batch.transferComplete = VK_NULL_HANDLE;
+        }
+        if (batch.fence != VK_NULL_HANDLE) {
+            vkDestroyFence(device_, batch.fence, nullptr);
+            batch.fence = VK_NULL_HANDLE;
+        }
+        if (batch.transferCmd != VK_NULL_HANDLE) {
+            vkFreeCommandBuffers(device_, transferPool, 1, &batch.transferCmd);
+            batch.transferCmd = VK_NULL_HANDLE;
+        }
+        if (batch.graphicCmd != VK_NULL_HANDLE) {
+            vkFreeCommandBuffers(device_, commandPool, 1, &batch.graphicCmd);
+            batch.graphicCmd = VK_NULL_HANDLE;
+        }
+    }
 }
 
 void Device::createInstance() {
@@ -186,8 +219,6 @@ void Device::createLogicalDevice() {
 
     createInfo.pNext = &features12;
 
-    // might not really be necessary anymore because device specific validation layers
-    // have been deprecated
     if (enableValidationLayers) {
         createInfo.enabledLayerCount = static_cast<uint32_t>(validationLayers.size());
         createInfo.ppEnabledLayerNames = validationLayers.data();
@@ -199,6 +230,8 @@ void Device::createLogicalDevice() {
     if (vkCreateDevice(physicalDevice, &createInfo, nullptr, &device_) != VK_SUCCESS) {
         throw std::runtime_error("failed to create logical device!");
     }
+
+    std::cout << "queues: " << indices.transferFamily << " " << indices.graphicsFamily << " " << indices.presentFamily << "\n";
 
     vkGetDeviceQueue(device_, indices.transferFamily, 0, &transferQueue_);
     vkGetDeviceQueue(device_, indices.graphicsFamily, 0, &graphicsQueue_);
@@ -229,11 +262,45 @@ void Device::createTransferPool()
     VkCommandPoolCreateInfo poolInfo = {}; 
     poolInfo.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO; 
     poolInfo.queueFamilyIndex = queueFamilyIndices.transferFamily; 
-    poolInfo.flags = 
-        VK_COMMAND_POOL_CREATE_TRANSIENT_BIT | VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT; 
+    poolInfo.flags = VK_COMMAND_POOL_CREATE_TRANSIENT_BIT | VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT; 
 
     if (vkCreateCommandPool(device_, &poolInfo, nullptr, &transferPool) != VK_SUCCESS) { 
         throw std::runtime_error("failed to create command pool!");
+    }
+}
+
+void Device::createTransferBatch()
+{
+    VkCommandBufferAllocateInfo allocInfo{};
+    allocInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
+    allocInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
+    allocInfo.commandBufferCount = 1;
+
+    VkSemaphoreCreateInfo semaphoreInfo{};
+    semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+
+    VkFenceCreateInfo fenceInfo{};
+    fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
+    fenceInfo.flags = VK_FENCE_CREATE_SIGNALED_BIT;
+
+    for (auto& batch : uploadBatches) {
+        allocInfo.commandPool = transferPool;
+        if (vkAllocateCommandBuffers(device_, &allocInfo, &batch.transferCmd) != VK_SUCCESS) {
+            throw std::runtime_error("failed to allocate transfer batch command buffer!");
+        }
+
+        allocInfo.commandPool = commandPool;
+        if (vkAllocateCommandBuffers(device_, &allocInfo, &batch.graphicCmd) != VK_SUCCESS) {
+            throw std::runtime_error("failed to allocate graphics batch command buffer!");
+        }
+
+        if (vkCreateSemaphore(device_, &semaphoreInfo, nullptr, &batch.transferComplete) != VK_SUCCESS) {
+            throw std::runtime_error("failed to create transfer batch semaphore!");
+        }
+
+        if (vkCreateFence(device_, &fenceInfo, nullptr, &batch.fence) != VK_SUCCESS) {
+            throw std::runtime_error("failed to create transfer batch fence!");
+        }
     }
 }
 
@@ -324,17 +391,13 @@ void Device::hasGflwRequiredInstanceExtensions() {
     std::vector<VkExtensionProperties> extensions(extensionCount);
     vkEnumerateInstanceExtensionProperties(nullptr, &extensionCount, extensions.data());
 
-    //std::cout << "available extensions:" << std::endl;
     std::unordered_set<std::string> available;
     for (const auto& extension : extensions) {
-        //std::cout << "\t" << extension.extensionName << std::endl;
         available.insert(extension.extensionName);
     }
 
-    //std::cout << "required extensions:" << std::endl;
     auto requiredExtensions = getRequiredExtensions();
     for (const auto& required : requiredExtensions) {
-        //std::cout << "\t" << required << std::endl;
         if (available.find(required) == available.end()) {
             throw std::runtime_error("Missing required glfw extension");
         }
@@ -361,7 +424,7 @@ bool Device::checkDeviceExtensionSupport(VkPhysicalDevice device) {
     return requiredExtensions.empty();
 }
 
-QueueFamilyIndices Device::findQueueFamilies(VkPhysicalDevice device) {
+QueueFamilyIndices Device::findQueueFamilies(VkPhysicalDevice device) const {
     QueueFamilyIndices indices;
 
     uint32_t queueFamilyCount = 0;
@@ -417,7 +480,7 @@ QueueFamilyIndices Device::findQueueFamilies(VkPhysicalDevice device) {
 }
 
 
-SwapChainSupportDetails Device::querySwapChainSupport(VkPhysicalDevice device) {
+SwapChainSupportDetails Device::querySwapChainSupport(VkPhysicalDevice device) const {
     SwapChainSupportDetails details;
     vkGetPhysicalDeviceSurfaceCapabilitiesKHR(device, surface_, &details.capabilities);
 
@@ -444,7 +507,7 @@ SwapChainSupportDetails Device::querySwapChainSupport(VkPhysicalDevice device) {
 }
 
 VkFormat Device::findSupportedFormat(
-    const std::vector<VkFormat>& candidates, VkImageTiling tiling, VkFormatFeatureFlags features) {
+    const std::vector<VkFormat>& candidates, VkImageTiling tiling, VkFormatFeatureFlags features) const {
     for (VkFormat format : candidates) {
         VkFormatProperties props;
         vkGetPhysicalDeviceFormatProperties(physicalDevice, format, &props);
@@ -460,7 +523,7 @@ VkFormat Device::findSupportedFormat(
     throw std::runtime_error("failed to find supported format!");
 }
 
-bool Device::isFormatSupported(const VkFormat candidate)
+bool Device::isFormatSupported(const VkFormat candidate) const
 {
     VkFormatProperties formatProperties;
     vkGetPhysicalDeviceFormatProperties(physicalDevice, candidate, &formatProperties);
