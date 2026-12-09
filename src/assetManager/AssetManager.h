@@ -5,6 +5,8 @@
 #include "TextureManager.h"
 #include "GameObjectManager.h"
 #include "ThreadPool.h"
+#include "../base/Device.h"
+
 #include <memory>
 #include <utility>
 #include <string>
@@ -78,13 +80,18 @@ public:
         scenes[sceneName] = std::move(newScene);
     };
 
-    std::vector<std::unique_ptr<ModelManager::UploadedModel>> uploadPendingAssets() {
+    std::vector<std::unique_ptr<ModelManager::UploadedModel>> uploadPendingAssets(Device& device) {
         std::vector<std::unique_ptr<ModelManager::UploadedModel>> uploaded;
+       
+        device.beginUpload();
         for (auto& [name, scene] : scenes) {
             scene->textureMgr->uploadPendingTextures();
             scene->modelMgr->uploadPendingModels(uploaded);
         }
+        device.submitUpload();
+
         return uploaded;
+
     }
 
     bool hasScene(std::string nameScene) {

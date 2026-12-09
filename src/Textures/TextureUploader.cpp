@@ -286,14 +286,13 @@ VkSampler TextureUploader::createSampler(Device& device, uint32_t mipLevels) {
 /// <param name="mipLevels">number of mipmap levels to generate</param>
 /// <param name="layers">Number of array layers in the image (defaults to 1)</param>
 void TextureUploader::generateMipmaps(
-    Device& device,
+    VkCommandBuffer& cmd,
     VkImage image,
     int texWidth,
     int texHeight,
     uint32_t mipLevels,
     uint32_t layers = 1)
 {
-    VkCommandBuffer cmd = device.beginSingleTimeCommands();
 
     VkImageMemoryBarrier barrier{};
     barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
@@ -377,8 +376,6 @@ void TextureUploader::generateMipmaps(
         0, nullptr,
         1, &barrier
     );
-
-    device.endSingleTimeCommands(cmd);
 }
 
 //// Texture Uploading ////
@@ -392,7 +389,7 @@ std::unique_ptr<TextureObject> TextureUploader::upload2D(
     const bool isFloat = img.isFloat;
     const uint32_t w = img.width;
     const uint32_t h = img.height;
-    const uint32_t mipLevels = useMipmap ? calculateMipLevels(w, h):1;
+    const uint32_t mipLevels = useMipmap ? calculateMipLevels(w, h) : 1;
 
     const VkFormat format = selectFormat(isFloat, srgb);
 
@@ -423,28 +420,19 @@ std::unique_ptr<TextureObject> TextureUploader::upload2D(
         mipLevels
         );
 
-    // transitions + copy
-    device.transitionImageLayout(image, format,
-        VK_IMAGE_LAYOUT_UNDEFINED,
-        VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-		mipLevels);
+    bool ownsBatch = !device.isUploadRecording();
+    if (ownsBatch) device.beginUpload();
+    UploadBatch& batch = device.currentUploadBatch();
 
-    device.copyBufferToImage(stagingBuffer, image, w, h, 1, 0);
+    device.uploadImage(stagingBuffer, image, mipLevels, w, h);
 
-    if (useMipmap) {
-        generateMipmaps(device, image, w, h, mipLevels, 1);
+    if (mipLevels > 1) {
+        generateMipmaps(batch.graphicCmd, image, w, h, mipLevels, 1);
     }
-    else {
-        device.transitionImageLayout(image, format,
-            VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-            VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-            mipLevels);
-	}
 
+    batch.stagingBuffer.push_back({ stagingBuffer, stagingBufferMemory });
 
-    // cleanup staging
-    vkDestroyBuffer(device.device(), stagingBuffer, nullptr);
-    vkFreeMemory(device.device(), stagingBufferMemory, nullptr);
+    if (ownsBatch) { device.submitUpload(); device.waitUpload(); }
 
     // create view and sampler
     VkImageView   view    = createImageView(device, image, format, mipLevels, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_VIEW_TYPE_2D, 1);

@@ -79,7 +79,6 @@ private:
 
     std::vector<VkSemaphore> imageAvailableSemaphores;
     std::vector<VkSemaphore> renderFinishedSemaphores;
-    std::vector<VkSemaphore> depthFinishedSemaphores;
 
     std::vector<VkFence> inFlightFences;
     std::vector<VkFence> imagesInFlight;

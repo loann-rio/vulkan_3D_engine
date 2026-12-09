@@ -48,16 +48,16 @@ std::unique_ptr<Buffer> ModelUploader::createVertexBuffers(Device& device, IVert
 	VkDeviceSize bufferSize = vertices->layout().stride() * vertexCount;
 	uint32_t vertexSize = vertices->layout().stride();
 
-	Buffer stagingBuffer{
+	std::unique_ptr<Buffer> stagingBuffer = std::make_unique<Buffer>(
 		device,
 		vertexSize,
 		vertexCount,
 		VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
 		VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT
-	};
+	);
 
-	stagingBuffer.map();
-	stagingBuffer.writeToBuffer((void*)vertices->rawData());
+	stagingBuffer->map();
+	stagingBuffer->writeToBuffer((void*)vertices->rawData());
 
 	std::unique_ptr<Buffer> vertexBuffer = std::make_unique<Buffer>(
 		device,
@@ -67,7 +67,9 @@ std::unique_ptr<Buffer> ModelUploader::createVertexBuffers(Device& device, IVert
 		VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT
 	);
 
-	device.copyBuffer(stagingBuffer.getBuffer(), vertexBuffer->getBuffer(), bufferSize);
+
+	device.uploadBuffer(stagingBuffer->getBuffer(), vertexBuffer->getBuffer(), bufferSize, VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT, VK_PIPELINE_STAGE_VERTEX_INPUT_BIT);
+	device.currentUploadBatch().stagingObjects.push_back(std::move(stagingBuffer));
 
 	return std::move(vertexBuffer);
 }
@@ -83,16 +85,16 @@ std::unique_ptr<Buffer> ModelUploader::createIndexBuffers(Device& device, const 
 	VkDeviceSize bufferSize = sizeof(indices[0]) * indexCount;
 	uint32_t indexSize = sizeof(indices[0]);
 
-	Buffer stagingBuffer{
+	std::unique_ptr<Buffer> stagingBuffer = std::make_unique<Buffer>(
 		device,
 		indexSize,
 		indexCount,
 		VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
 		VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT
-	};
+	);
 
-	stagingBuffer.map();
-	stagingBuffer.writeToBuffer((void*)indices.data());
+	stagingBuffer->map();
+	stagingBuffer->writeToBuffer((void*)indices.data());
 
 	std::unique_ptr<Buffer> indexBuffer = std::make_unique<Buffer>(
 		device,
@@ -102,7 +104,8 @@ std::unique_ptr<Buffer> ModelUploader::createIndexBuffers(Device& device, const 
 		VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT
 	);
 
-	device.copyBuffer(stagingBuffer.getBuffer(), indexBuffer->getBuffer(), bufferSize);
+	device.uploadBuffer(stagingBuffer->getBuffer(), indexBuffer->getBuffer(), bufferSize, VK_ACCESS_INDEX_READ_BIT, VK_PIPELINE_STAGE_VERTEX_INPUT_BIT);
+	device.currentUploadBatch().stagingObjects.push_back(std::move(stagingBuffer));
 
 	return std::move(indexBuffer);
 }
@@ -165,16 +168,16 @@ void ModelUploader::uploadShaderMaterials(Device& device, Mesh& mesh)
 	uint32_t instanceCount = static_cast<uint32_t>(shaderMaterials.size());
 	VkDeviceSize bufferSize = static_cast<VkDeviceSize>(instanceSize) * instanceCount;
 
-	Buffer stagingBuffer{
+	std::unique_ptr<Buffer> stagingBuffer = std::make_unique<Buffer>(
 		device,
 		instanceSize,
 		instanceCount,
 		VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
 		VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT
-	};
+	);
 
-	stagingBuffer.map();
-	stagingBuffer.writeToBuffer((void*)shaderMaterials.data());
+	stagingBuffer->map();
+	stagingBuffer->writeToBuffer((void*)shaderMaterials.data());
 
 	mesh.materialBuffer = std::make_unique<Buffer>(
 		device,
@@ -184,5 +187,6 @@ void ModelUploader::uploadShaderMaterials(Device& device, Mesh& mesh)
 		VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT
 	);
 
-	device.copyBuffer(stagingBuffer.getBuffer(), mesh.materialBuffer->getBuffer(), bufferSize);
+	device.uploadBuffer(stagingBuffer->getBuffer(), mesh.materialBuffer->getBuffer(), bufferSize, VK_ACCESS_UNIFORM_READ_BIT, VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
+	device.currentUploadBatch().stagingObjects.push_back(std::move(stagingBuffer));
 }
