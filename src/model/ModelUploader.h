@@ -1,11 +1,18 @@
 #pragma once
 
+#include <memory>
+#include <cstdint>
+#include <string>
+#include <vector>
+
 #include "Decoder/IModelDecoder.h"
 #include "ModelAsset.h"
 
 #include "../assetManager/AssetManager.h"
 
-#include <memory>
+#include "../base/Buffer.h"
+#include "../base/Device.h"
+#include "Vertex/IVertexData.h"
 
 class ModelUploader {
 
@@ -20,7 +27,4 @@ public:
 private:
 	static std::unique_ptr<Buffer> createVertexBuffers(Device& device, IVertexData* vertices);
 	static std::unique_ptr<Buffer> createIndexBuffers(Device& device, const std::vector<uint32_t>& indices);
-
-	static std::vector<Material> uploadMaterialsTextures(Device& device, AssetManager& assets, const std::string& targetScene, std::vector<DecodedMaterial> materials);
-
 };

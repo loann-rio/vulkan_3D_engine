@@ -87,11 +87,11 @@ public:
 
     VkPhysicalDevice getPhysicalDevice() const { return physicalDevice; }
     SwapChainSupportDetails getSwapChainSupport() { return querySwapChainSupport(physicalDevice); }
-    uint32_t findMemoryType(uint32_t typeFilter, VkMemoryPropertyFlags properties);
+    uint32_t findMemoryType(uint32_t typeFilter, VkMemoryPropertyFlags properties) const;
     VkSampleCountFlagBits getMaxUsableSampleCount(VkPhysicalDeviceProperties properties);
     QueueFamilyIndices findPhysicalQueueFamilies() { return findQueueFamilies(physicalDevice); }
     VkFormat findSupportedFormat(const std::vector<VkFormat>& candidates, VkImageTiling tiling, VkFormatFeatureFlags features) const;
-    void getPhysicalFeatures(VkPhysicalDeviceFeatures* pFeatures) { vkGetPhysicalDeviceFeatures(physicalDevice, pFeatures); }
+    void getPhysicalFeatures(VkPhysicalDeviceFeatures* pFeatures) const { vkGetPhysicalDeviceFeatures(physicalDevice, pFeatures); }
     bool isFormatSupported(const VkFormat candidate) const;
 
     void submitToTransferQueue(VkSubmitInfo& submitInfo, VkFence fence);
@@ -111,28 +111,35 @@ public:
         VkBufferUsageFlags usage,
         VkMemoryPropertyFlags properties,
         VkBuffer& buffer,
-        VkDeviceMemory& bufferMemory);
+        VkDeviceMemory& bufferMemory) const;
 
     VkCommandBuffer beginSingleTimeCommands();
     void endSingleTimeCommands(VkCommandBuffer commandBuffer);
 
-    VkCommandBuffer beginSingleTimeTransferCommands();
+    VkCommandBuffer beginSingleTimeTransferCommands() const;
     void endSingleTimeTransferCommands(VkCommandBuffer commandBuffer);
+    UploadBatch& currentUploadBatch() { return uploadBatches[currentUpload]; }
+
+    void waitUpload();
 
     void copyBuffer(VkBuffer srcBuffer, VkBuffer dstBuffer, VkDeviceSize size);
+    void uploadBuffer(VkBuffer src, VkBuffer sdt, VkDeviceSize size, VkAccessFlags dstAccess, VkPipelineStageFlags dstFlag);
     
+    void uploadImage(VkBuffer srcBuffer, VkImage dstImage, uint32_t mipLevels, uint32_t width, uint32_t height);
+
     void copyBufferToImage(VkBuffer buffer, VkImage image, uint32_t width, uint32_t height, uint32_t layerCount, uint32_t mipLevel = 0, uint32_t bufferOffset = 0);
     void copyBufferToImage(VkBuffer buffer, VkImage image, std::vector<VkBufferImageCopy> regions);
 
     void copyImageToBuffer(VkImage image, VkBuffer buffer, uint32_t width, uint32_t height, uint32_t layerCount, uint32_t mipLevel = 0, uint32_t bufferOffset = 0);
     void copyImageToBuffer(VkImage image, VkBuffer buffer, std::vector<VkBufferImageCopy> regions);
 
+    bool isUploadRecording() const { return uploadRecording; }
 
     void createImageWithInfo(
         const VkImageCreateInfo& imageInfo,
         VkMemoryPropertyFlags properties,
         VkImage& image,
-        VkDeviceMemory& imageMemory);
+        VkDeviceMemory& imageMemory) const;
 
     void transitionImageLayout(VkImage image, VkFormat format, VkImageLayout oldLayout, VkImageLayout newLayout, uint32_t mipLevel, uint32_t layerCount = 1u);
     void transitionImageLayout(VkCommandBuffer& commandBuffer, VkImage image, VkFormat format, VkImageLayout oldLayout, VkImageLayout newLayout, uint32_t mipLevel, uint32_t layerCount = 1u);
@@ -140,6 +147,9 @@ public:
     VkPhysicalDeviceProperties properties;
 
     Window& getWindow() { return window; }
+
+    UploadBatch& beginUpload();
+    void submitUpload();
 
 private:
     void createInstance();
@@ -153,7 +163,7 @@ private:
 
     // helper functions
     bool isDeviceSuitable(VkPhysicalDevice device);
-    std::vector<const char*> getRequiredExtensions();
+    std::vector<const char*> getRequiredExtensions() const;
     bool checkValidationLayerSupport();
     QueueFamilyIndices findQueueFamilies(VkPhysicalDevice device) const;
     void populateDebugMessengerCreateInfo(VkDebugUtilsMessengerCreateInfoEXT& createInfo);
@@ -171,6 +181,7 @@ private:
     Window& window;
     VkCommandPool commandPool;
     VkCommandPool transferPool;
+
     uint32_t graphicsQueueFamilyIndex;
 
     std::unordered_map<std::thread::id, VkCommandPool> threadCommandPools;
@@ -189,6 +200,7 @@ private:
     uint32_t srcFamily;
     uint32_t dstFamily;
     bool ownershipTransfer;
+    bool uploadRecording = false;
 
     std::mutex queueMutex;
 

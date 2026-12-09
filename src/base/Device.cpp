@@ -1,5 +1,7 @@
 #include "Device.h"
 
+
+
 // std headers
 #include <cstring>
 #include <iostream>
@@ -18,7 +20,7 @@
 #include <vulkan/vulkan_core.h>
 
 #include "Window.h"
-
+#include "Buffer.h"
 
 // local callback functions
 static VKAPI_ATTR VkBool32 VKAPI_CALL debugCallback(
@@ -71,7 +73,37 @@ Device::Device(Window& window) : window{ window } {
     createTransferBatch();
 }
 
-Device::~Device() {
+Device::~Device()
+{
+    vkDeviceWaitIdle(device_);
+
+    for (auto& batch : uploadBatches) {
+
+        for (auto& [buffer, memory] : batch.stagingBuffer) {
+            vkDestroyBuffer(device_, buffer, nullptr);
+            vkFreeMemory(device_, memory, nullptr);
+        }
+        batch.stagingBuffer.clear();
+        batch.stagingObjects.clear();
+
+        if (batch.transferComplete != VK_NULL_HANDLE) {
+            vkDestroySemaphore(device_, batch.transferComplete, nullptr);
+            batch.transferComplete = VK_NULL_HANDLE;
+        }
+        if (batch.fence != VK_NULL_HANDLE) {
+            vkDestroyFence(device_, batch.fence, nullptr);
+            batch.fence = VK_NULL_HANDLE;
+        }
+        if (batch.transferCmd != VK_NULL_HANDLE) {
+            vkFreeCommandBuffers(device_, transferPool, 1, &batch.transferCmd);
+            batch.transferCmd = VK_NULL_HANDLE;
+        }
+        if (batch.graphicCmd != VK_NULL_HANDLE) {
+            vkFreeCommandBuffers(device_, commandPool, 1, &batch.graphicCmd);
+            batch.graphicCmd = VK_NULL_HANDLE;
+        }
+    }
+
     vkDestroyCommandPool(device_, commandPool , nullptr);
     vkDestroyCommandPool(device_, transferPool, nullptr);
 
@@ -95,24 +127,79 @@ Device::~Device() {
     vkDestroySurfaceKHR(instance, surface_, nullptr);
     vkDestroyInstance(instance, nullptr);
 
-    for (auto& batch : uploadBatches) {
-        if (batch.transferComplete != VK_NULL_HANDLE) {
-            vkDestroySemaphore(device_, batch.transferComplete, nullptr);
-            batch.transferComplete = VK_NULL_HANDLE;
-        }
-        if (batch.fence != VK_NULL_HANDLE) {
-            vkDestroyFence(device_, batch.fence, nullptr);
-            batch.fence = VK_NULL_HANDLE;
-        }
-        if (batch.transferCmd != VK_NULL_HANDLE) {
-            vkFreeCommandBuffers(device_, transferPool, 1, &batch.transferCmd);
-            batch.transferCmd = VK_NULL_HANDLE;
-        }
-        if (batch.graphicCmd != VK_NULL_HANDLE) {
-            vkFreeCommandBuffers(device_, commandPool, 1, &batch.graphicCmd);
-            batch.graphicCmd = VK_NULL_HANDLE;
-        }
+    
+}
+
+void Device::waitUpload() {
+    size_t last = (currentUpload + uploadBatches.size() - 1) % uploadBatches.size();
+    vkWaitForFences(device_, 1, &uploadBatches[last].fence, VK_TRUE, UINT64_MAX);
+}
+
+UploadBatch& Device::beginUpload()
+{
+    UploadBatch& batch = uploadBatches[currentUpload];
+
+    vkWaitForFences(device_, 1, &batch.fence, VK_TRUE, UINT64_MAX);
+
+    for (auto& [buffer, memory] : batch.stagingBuffer) {
+        vkDestroyBuffer(device_, buffer, nullptr);
+        vkFreeMemory(device_, memory, nullptr);
     }
+
+    batch.stagingBuffer.clear();
+    batch.stagingObjects.clear();
+    batch.hasWork = false;
+
+    VkCommandBufferBeginInfo beginInfo{};
+    beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+    beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+
+    vkResetCommandBuffer(batch.transferCmd, 0);
+    vkResetCommandBuffer(batch.graphicCmd, 0);
+
+    vkBeginCommandBuffer(batch.transferCmd, &beginInfo);
+    vkBeginCommandBuffer(batch.graphicCmd, &beginInfo);
+
+    uploadRecording = true;
+
+    return batch;
+}
+
+void Device::submitUpload()
+{
+    UploadBatch& batch = uploadBatches[currentUpload];
+
+    vkEndCommandBuffer(batch.transferCmd);
+    vkEndCommandBuffer(batch.graphicCmd);
+
+    if (!batch.hasWork)
+        return;
+
+    VkSubmitInfo transferSubmit{};
+    transferSubmit.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+    transferSubmit.commandBufferCount = 1;
+    transferSubmit.pCommandBuffers = &batch.transferCmd;
+    transferSubmit.signalSemaphoreCount = 1;
+    transferSubmit.pSignalSemaphores = &batch.transferComplete;
+
+    VkPipelineStageFlags waitStage = VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
+
+    VkSubmitInfo graphicSubmit{};
+    graphicSubmit.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+    graphicSubmit.commandBufferCount = 1;
+    graphicSubmit.pCommandBuffers = &batch.graphicCmd;
+    graphicSubmit.waitSemaphoreCount = 1;
+    graphicSubmit.pWaitSemaphores = &batch.transferComplete;
+    graphicSubmit.pWaitDstStageMask = &waitStage;
+
+    vkResetFences(device_, 1, &batch.fence);
+
+    submitToTransferQueue(transferSubmit, VK_NULL_HANDLE);
+    submitToGraphicQueue(graphicSubmit, batch.fence);
+
+    uploadRecording = false;
+
+    currentUpload = (currentUpload + 1) % uploadBatches.size();
 }
 
 void Device::createInstance() {
@@ -302,6 +389,14 @@ void Device::createTransferBatch()
             throw std::runtime_error("failed to create transfer batch fence!");
         }
     }
+
+    QueueFamilyIndices indices = findQueueFamilies(physicalDevice);
+
+    ownershipTransfer = indices.transferFamily != indices.graphicsFamily;
+    srcFamily = ownershipTransfer ? indices.transferFamily : VK_QUEUE_FAMILY_IGNORED;
+    dstFamily = ownershipTransfer ? indices.graphicsFamily: VK_QUEUE_FAMILY_IGNORED;
+
+
 }
 
 void Device::createSurface() { window.createWindowSurface(instance, &surface_); }
@@ -371,7 +466,7 @@ bool Device::checkValidationLayerSupport() {
     return true;
 }
 
-std::vector<const char*> Device::getRequiredExtensions() {
+std::vector<const char*> Device::getRequiredExtensions() const {
     uint32_t glfwExtensionCount = 0;
     const char** glfwExtensions;
     glfwExtensions = glfwGetRequiredInstanceExtensions(&glfwExtensionCount);
@@ -619,7 +714,7 @@ VkCommandPool Device::getThreadCommandPool()
     
 }
 
-uint32_t Device::findMemoryType(uint32_t typeFilter, VkMemoryPropertyFlags properties) {
+uint32_t Device::findMemoryType(uint32_t typeFilter, VkMemoryPropertyFlags properties) const {
     VkPhysicalDeviceMemoryProperties memProperties;
     vkGetPhysicalDeviceMemoryProperties(physicalDevice, &memProperties);
     for (uint32_t i = 0; i < memProperties.memoryTypeCount; i++) {
@@ -650,7 +745,7 @@ void Device::createBuffer(
     VkBufferUsageFlags usage,
     VkMemoryPropertyFlags properties,
     VkBuffer& buffer,
-    VkDeviceMemory& bufferMemory) {
+    VkDeviceMemory& bufferMemory) const {
     VkBufferCreateInfo bufferInfo{};
     bufferInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
     bufferInfo.size = size;
@@ -712,7 +807,7 @@ void Device::endSingleTimeCommands(VkCommandBuffer commandBuffer)
     vkFreeCommandBuffers(device_, getThreadCommandPool(), 1, &commandBuffer);
 }
 
-VkCommandBuffer Device::beginSingleTimeTransferCommands() {
+VkCommandBuffer Device::beginSingleTimeTransferCommands() const {
     VkCommandBufferAllocateInfo allocInfo{};
     allocInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
     allocInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
@@ -757,6 +852,119 @@ void Device::copyBuffer(VkBuffer srcBuffer, VkBuffer dstBuffer, VkDeviceSize siz
     vkCmdCopyBuffer(commandBuffer, srcBuffer, dstBuffer, 1, &copyRegion);
 
     endSingleTimeTransferCommands(commandBuffer);
+}
+
+void Device::uploadBuffer(VkBuffer src, VkBuffer dst, VkDeviceSize size, VkAccessFlags dstAccess, VkPipelineStageFlags dstFlag)
+{
+    UploadBatch& batch = uploadBatches[currentUpload];
+    batch.hasWork = true;
+
+    VkBufferCopy region{};
+    region.size = size;
+    vkCmdCopyBuffer(batch.transferCmd, src, dst, 1, &region);
+
+    VkBufferMemoryBarrier barrier{};
+    barrier.sType = VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER;
+    barrier.srcQueueFamilyIndex = srcFamily;
+    barrier.dstQueueFamilyIndex = dstFamily;
+    barrier.buffer = dst;
+    barrier.size = VK_WHOLE_SIZE;
+
+    if (ownershipTransfer) {
+        barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+        barrier.dstAccessMask = 0;
+        vkCmdPipelineBarrier(
+            batch.transferCmd,
+            VK_PIPELINE_STAGE_TRANSFER_BIT,
+            VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,
+            0, 0, nullptr, 1, &barrier, 0, nullptr
+        );        
+    }
+
+    barrier.srcAccessMask = 0;
+    barrier.dstAccessMask = dstAccess;
+
+    vkCmdPipelineBarrier(
+        batch.graphicCmd,
+        VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,
+        dstFlag,
+        0, 0, nullptr, 1, &barrier, 0, nullptr
+    );   
+}
+
+void Device::uploadImage(VkBuffer srcBuffer, VkImage dstImage, uint32_t mipLevels, uint32_t width, uint32_t height)
+{
+
+    UploadBatch& batch = currentUploadBatch();
+    batch.hasWork = true;
+
+    bool useMipmap = mipLevels > 1;
+
+    VkImageMemoryBarrier barrier{};
+    barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+    barrier.image = dstImage;
+    barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+    barrier.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+    barrier.subresourceRange.levelCount = mipLevels;
+    barrier.subresourceRange.layerCount = 1;
+    barrier.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+    barrier.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+    barrier.srcAccessMask = 0;
+    barrier.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+
+
+    vkCmdPipelineBarrier(batch.transferCmd,
+        VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
+        0, 0, nullptr, 0, nullptr, 1, &barrier);
+
+    VkBufferImageCopy region{};
+    region.bufferOffset = 0;
+    region.bufferRowLength = 0;
+    region.bufferImageHeight = 0;
+
+    region.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+    region.imageSubresource.mipLevel = 0;
+    region.imageSubresource.baseArrayLayer = 0;
+    region.imageSubresource.layerCount = 1;
+
+    region.imageOffset = { 0, 0, 0 };
+    region.imageExtent = { width, height, 1 };
+
+    vkCmdCopyBufferToImage(batch.transferCmd, srcBuffer, dstImage,
+        VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+
+    barrier.srcQueueFamilyIndex = srcFamily;
+    barrier.dstQueueFamilyIndex = dstFamily;
+    barrier.oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+    barrier.newLayout = useMipmap ? VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL
+        : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+
+    VkPipelineStageFlags dstStage = useMipmap ? VK_PIPELINE_STAGE_TRANSFER_BIT : VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+    VkAccessFlags        dstAccess = useMipmap ? VK_ACCESS_TRANSFER_WRITE_BIT | VK_ACCESS_TRANSFER_READ_BIT
+        : VK_ACCESS_SHADER_READ_BIT;
+
+    if (ownershipTransfer) {
+        barrier.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+        barrier.dstAccessMask = 0;
+        vkCmdPipelineBarrier(
+            batch.transferCmd,
+            VK_PIPELINE_STAGE_TRANSFER_BIT,
+            VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,
+            0, 0, nullptr, 0, nullptr, 1, &barrier
+        );
+    }
+
+    barrier.srcAccessMask = 0;
+    barrier.dstAccessMask = dstAccess;
+    vkCmdPipelineBarrier(
+        batch.graphicCmd,
+        VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, 
+        dstStage,
+        0, 0, nullptr, 0, nullptr, 1, &barrier
+    );
+
+
 }
 
 void Device::copyBufferToImage(
@@ -862,7 +1070,7 @@ void Device::createImageWithInfo(
     const VkImageCreateInfo& imageInfo,
     VkMemoryPropertyFlags properties,
     VkImage& image,
-    VkDeviceMemory& imageMemory) 
+    VkDeviceMemory& imageMemory) const 
     {
 
     if (vkCreateImage(device_, &imageInfo, nullptr, &image) != VK_SUCCESS) {

@@ -205,7 +205,7 @@ void ObjectManager::createPrimitive(PrimitivesModelType type, int detail, Transf
 
 void ObjectManager::updateObjectManager()
 {
-    auto uploadedModels = assetManager.uploadPendingAssets();
+    auto uploadedModels = assetManager.uploadPendingAssets(device);
     for (std::unique_ptr<ModelManager::UploadedModel>& model : uploadedModels) {
         if (!createDescriptorSet(model->model, model->targetScene))
             modelsWithPendingTextures.push_back({ model->key, model->targetScene, Swap_chain::MAX_FRAMES_IN_FLIGHT });

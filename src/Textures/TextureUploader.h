@@ -77,7 +77,7 @@ private:
     /// Generates mipmaps for a Vulkan image by recording a single-time command buffer that blits from higher-resolution mip levels to lower ones and transitions image layouts as required
     /// </summary>
     static void generateMipmaps(
-        Device& device, 
+        VkCommandBuffer& cmd,
         VkImage image, 
         int texWidth, int texHeight, 
         uint32_t mipLevels, uint32_t layers
