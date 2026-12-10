@@ -211,11 +211,12 @@ void ObjectManager::updateObjectManager()
             modelsWithPendingTextures.push_back({ model->key, model->targetScene, Swap_chain::MAX_FRAMES_IN_FLIGHT });
 
         for (auto* gameObject : assetManager.gameObject(model->targetScene).getByType<GameObjectModel>()) {
-            if (gameObject->lodModelAssets.empty() || gameObject->lodModelAssets[0] != model->key)
-                continue;
-            if (gameObject->getPoseDescriptorSet(0) != VK_NULL_HANDLE)
-                continue;
-            gameObject->createPoseResources(*globalPool, model->targetScene);
+            if (
+                !gameObject->lodModelAssets.empty() &&
+                gameObject->lodModelAssets[0] == model->key &&
+                gameObject->getPoseDescriptorSet(0) == VK_NULL_HANDLE
+            )
+                gameObject->createPoseResources(*globalPool, model->targetScene);
         }
     }
 

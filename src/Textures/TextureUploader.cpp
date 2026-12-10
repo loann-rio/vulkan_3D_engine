@@ -11,6 +11,12 @@
 #include <vector>
 #include <array>
 #include <cstring>
+#include <algorithm>
+#include <cassert>
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vulkan/vulkan_core.h>
 
 namespace
 {
