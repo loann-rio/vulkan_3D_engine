@@ -12,6 +12,9 @@ public:
 	inline BoundingBox getAABB(glm::mat4 m);
 	glm::vec3 min{};
 	glm::vec3 max{};
+
+	glm::vec3 Center() const { return (min + max) * 0.5f; }
+	float Radius() const { return glm::length(max - min) * 0.5f; }
 };
 
 BoundingBox BoundingBox::getAABB(glm::mat4 m) 

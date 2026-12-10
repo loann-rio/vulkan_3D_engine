@@ -383,7 +383,7 @@ void RenderSystem::renderGameObjects(VkCommandBuffer& commandBuffer, FrameInfo& 
 			!obj->lodModelAssets.size())
 			continue;
 
-		auto modelAsset = assets.models().get(obj->lodModelAssets[0]);
+		auto modelAsset = assets.models().get(obj->getCurrentLODModelAsset(obj->getTransformMat(), frameInfo.cameraPos, frameInfo.viewHeight, frameInfo.fov));
 				
 		if (!modelAsset || !modelAsset->hasMesh || (
 			obj->hasCpuCulling() &&

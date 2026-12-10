@@ -308,9 +308,12 @@ public:
 	uint32_t getInstanceCount() const { return instanceCount; }
 
 
+
+
 	void debugUI(); 
 
 	std::vector<ModelManager::ModelID> lodModelAssets;
+	ModelManager::ModelID getCurrentLODModelAsset(glm::mat4 transform, glm::vec3 camPos, float viewH, float fov) const;
 
 	bool show = true;
 

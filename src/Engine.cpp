@@ -127,11 +127,14 @@ void Engine::run()
             0,
             frameTime,
             spotLightUbo.numLights,
-            assetManager.gameObject().findByName(objectManager.mainCamera)->transform.translation,
+            camera->transform.translation,
+            (float)window.getExtent().height,
+            camera->getFov(),
             assetManager.gameObject().getByType<GameObjectModel>(),
             std::vector<ComputeObject*>{},
             frustrumPlanesList,
             camera->getFrustumPlanes(),
+
         };
 
         renderer.renderFrame(frameInfo, objectManager);

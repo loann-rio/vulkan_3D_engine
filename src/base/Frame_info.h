@@ -53,6 +53,8 @@ struct FrameInfo {
 	float frameTime;
 	int spotLightCount;
 	glm::vec3 cameraPos;
+	float viewHeight;
+	float fov;
 	std::vector<GameObjectModel*> listGameObjects; 
 	std::vector<ComputeObject*> computesObjects;
 	std::vector<std::array<FrustumPlane, 6>> listFrustrumPlanes;
@@ -63,4 +65,5 @@ struct FrameInfo {
 	std::vector<VkDescriptorSet> shadowDescriptorSet;
 	std::vector<VkDescriptorSet> terrainDescriptorSet;
 	std::vector<VkDescriptorSet> postProDescriptorSet;
+
 };
