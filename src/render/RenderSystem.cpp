@@ -425,7 +425,7 @@ void RenderSystem::renderGameObjectsDepth(VkCommandBuffer& commandBuffer, FrameI
 			)
 			continue;
 
-		auto modelAsset = assets.models().get(obj->lodModelAssets[0]);
+		auto modelAsset = assets.models().get(obj->getCurrentLODModelAsset(obj->getTransformMat(), frameInfo.cameraPos, frameInfo.viewHeight, frameInfo.fov));
 
 		if (!modelAsset || 
 			!modelAsset->hasMesh ||
@@ -439,7 +439,7 @@ void RenderSystem::renderGameObjectsDepth(VkCommandBuffer& commandBuffer, FrameI
 
 		if (usePoseBuffer && !bindPose(commandBuffer, *obj, frameInfo.frameIndex)) continue;
 
-		for (auto primitive : modelAsset->mesh.primitives)
+		for (auto& primitive : modelAsset->mesh.primitives)
 		{
 			drawDepth(commandBuffer, modelAsset, primitive, obj->gpuObjectIndex, lightIndex, obj->getInstanceCount());
 		}
