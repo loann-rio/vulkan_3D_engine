@@ -297,6 +297,24 @@ void GameObjectModel::debugUI()
 	ImGui::Checkbox("show", &show);
 }
 
+ModelManager::ModelID GameObjectModel::getCurrentLODModelAsset(glm::mat4 transform, glm::vec3 camPos, float viewH, float fov) const
+{
+    if (lodModelAssets.empty()) return 0;
+
+    ModelAsset* asset = assets.models().get(lodModelAssets[0]);
+    if (!asset || !asset->hasMesh) return lodModelAssets[0];
+
+    BoundingBox aabb = asset->getAABB(transform);
+
+    float dist = std::max(glm::length(aabb.Center() - camPos), 0.001f);
+    float projR = (aabb.Radius() * viewH) / (2.0f * dist * tan(0.5f * fov));
+    float coverage = std::clamp(projR / viewH, 0.0001f, 1.0f);
+
+    int lod = std::clamp((int)std::log2(0.25f / coverage), 0, (int)lodModelAssets.size() - 1);
+
+    return lodModelAssets[lod];
+}
+
 void GameObjectModel::createPoseResources(DescriptorPool& pool, const std::string& targetScene)
 {
     if (lodModelAssets.empty()) return;
