@@ -11,6 +11,7 @@
 #include <unordered_map>
 #include <cstdint>
 #include <stdexcept>
+#include <string>
 
 std::unordered_map<GLFWwindow*, Input*> Input::instances;
 
@@ -54,6 +55,27 @@ Input::ButtonState Input::getKeyState(uint16_t key)
 		throw std::runtime_error("key does not exist");
 
 	return keys[key];
+}
+
+Input::ButtonState Input::getButtonState(uint16_t button)
+{
+	if (button < 0 || button >= MOUSE_COUNT)
+		throw std::runtime_error("button does not exist");
+}
+
+glm::vec2 Input::getMousePos()
+{
+	return mousePos;
+}
+
+glm::vec2 Input::getMousescroll()
+{
+	return scrollAcc;
+}
+
+std::u32string Input::getText()
+{
+	return text;
 }
 
 bool Input::imguiReady()
