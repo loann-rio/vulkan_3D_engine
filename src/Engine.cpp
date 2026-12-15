@@ -3,13 +3,18 @@
 // local
 #include "base/Buffer.h"
 #include "base/Frame_info.h"
-#include "objects/KeyboardMovementController.h"
 #include "render/Camera.h"
+#include "render/RenderPasses/DepthPass.h"
+#include "objects/GameObject.h"
+#include "objects/objectManager.h"
+#include "objects/KeyboardMovementController.h"
+
 
 // glm
 #define GLM_FORCE_RADIANS
 #define GLM_FORCE_DEPTH_ZERO_TO_ONE
 #include <glm/glm.hpp>
+#include <glm/fwd.hpp>
 
 // std
 #include <array>
@@ -17,12 +22,8 @@
 #include <cstdint>
 #include <memory>
 #include <iostream>
-#include <glm/fwd.hpp>
-#include "objects/GameObject.h"
 #include <vector>
 #include <GLFW/glfw3.h>
-#include "objects/objectManager.h"
-#include "render/RenderPasses/DepthPass.h"
 #include <utility>
 
 Engine::Engine() { 
@@ -49,6 +50,7 @@ void Engine::run()
     device.waitQueueIdle(device.presentQueue());
 	while (!window.shouldClose())
 	{   
+        input.beginFrame();
 		glfwPollEvents();
 
         // add loaded async model to gameObjectmap 
@@ -63,17 +65,17 @@ void Engine::run()
 
         assetManager.gameObject().update(frameTime);        
 
-        auto camera = dynamic_cast<GameObjectCamera*>(assetManager.gameObject().findByName(objectManager.mainCamera));
+        GameObjectCamera* camera = dynamic_cast<GameObjectCamera*>(assetManager.gameObject().findByName(objectManager.mainCamera));
 
         if (!camera) {
-            auto camera = GameObjectFactory::createGameObject<GameObjectCamera>(device, assetManager);
-            camera->setName("mainCamera");
-            assetManager.gameObject(objectManager.currentScene).add(std::move(camera));
+            auto newCamera = GameObjectFactory::createGameObject<GameObjectCamera>(device, assetManager);
+            newCamera->setName("mainCamera");
+            camera = dynamic_cast<GameObjectCamera*>(assetManager.gameObject(objectManager.currentScene).add(std::move(newCamera)));
         }
 
         {
             if (!renderer.isUiSelected())
-                cameraController.moveInPlaneXZ(window.getGLFWwindow(), frameTime, camera);
+                cameraController.moveInPlaneXZ(input, frameTime, camera);
             camera->updateCameraView();
 
             if (camera->camera->aspectRatio != renderer.getAspectRatio()) {

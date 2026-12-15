@@ -5,7 +5,7 @@
 #include <string>
 #include <memory>
 
-GameObject& GameObjectManager::add(std::unique_ptr<GameObject> object)
+GameObject* GameObjectManager::add(std::unique_ptr<GameObject> object)
 {
     if (!object) {
         throw std::invalid_argument("Cannot add a null GameObject");
@@ -34,7 +34,7 @@ GameObject& GameObjectManager::add(std::unique_ptr<GameObject> object)
         throw;
     }
 
-    return *objectIt->second;
+    return objectIt->second.get();
 }
 
 GameObject* GameObjectManager::find(ObjectId id) noexcept

@@ -18,7 +18,7 @@ public:
     GameObjectManager(const GameObjectManager&) = delete;
     GameObjectManager& operator=(const GameObjectManager&) = delete;
 
-    GameObject& add(std::unique_ptr<GameObject> object);
+    GameObject* add(std::unique_ptr<GameObject> object);
     GameObject* find(ObjectId id) noexcept;
     GameObject* findByName(const std::string& name) noexcept;
 

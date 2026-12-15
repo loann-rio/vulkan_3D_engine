@@ -132,10 +132,10 @@ void ObjectManager::loadHardcodedObjects()
             gameObject->setModel(id);
             gameObject->transform.rotation = { 0.33f, 0.f, 3.141592f };
             gameObject->transform.translation = { 0.33f, 2.6f, -4.2f };
-            gameObject->saveable = false;
+            //gameObject->saveable = false;
             gameObject->createPoseResources(*globalPool);
 
-            auto& obj = assetManager.gameObject(currentScene).add(std::move(gameObject));
+            auto* obj = assetManager.gameObject(currentScene).add(std::move(gameObject));
 
             // player camera -> child of player
 
@@ -143,7 +143,7 @@ void ObjectManager::loadHardcodedObjects()
             cameraObject->setName("player camera");
             cameraObject->transform.translation = { 1, -1, 1 };
             cameraObject->saveable = false;
-            cameraObject->setParent(&obj);
+            cameraObject->setParent(obj);
             assetManager.gameObject(currentScene).add(std::move(cameraObject));
         }
     }

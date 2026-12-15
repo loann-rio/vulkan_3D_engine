@@ -184,6 +184,7 @@ comdlg32.lib;ktx.lib</AdditionalDependencies>
     <ClCompile Include="src\assetManager\GameObjectManager.cpp" />
     <ClCompile Include="src\assetManager\TextureManager.cpp" />
     <ClCompile Include="src\base\ComputePipeline.cpp" />
+    <ClCompile Include="src\base\Input.cpp" />
     <ClCompile Include="src\Engine.cpp" />
     <ClCompile Include="src\base\Buffer.cpp" />
     <ClCompile Include="src\base\descriptors.cpp" />
@@ -243,6 +244,7 @@ comdlg32.lib;ktx.lib</AdditionalDependencies>
     <ClInclude Include="src\assetManager\TextureManager.h" />
     <ClInclude Include="src\assetManager\ThreadPool.h" />
     <ClInclude Include="src\base\ComputePipeline.h" />
+    <ClInclude Include="src\base\Input.h" />
     <ClInclude Include="src\Engine.h" />
     <ClInclude Include="src\base\Buffer.h" />
     <ClInclude Include="src\base\descriptors.h" />

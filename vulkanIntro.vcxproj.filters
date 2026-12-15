@@ -228,6 +228,7 @@
     <ClCompile Include="src\Scene\SceneSaver.cpp">
       <Filter>Scene</Filter>
     </ClCompile>
+    <ClCompile Include="src\base\Input.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="tiny_gltf.h">
@@ -444,6 +445,9 @@
     </ClInclude>
     <ClInclude Include="src\assetManager\ThreadPool.h">
       <Filter>assetManager</Filter>
+    </ClInclude>
+    <ClInclude Include="src\base\Input.h">
+      <Filter>base</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

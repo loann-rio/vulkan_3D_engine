@@ -1,27 +1,15 @@
 #pragma once
 
-#include "../base/Device.h"
-#include <string>
-#include <GLFW/glfw3.h>
-#include <vulkan/vulkan_core.h>
-
 #include "../objects/objectManager.h"
 #include "../objects/GameObject.h"
 #include "../base/Frame_info.h"
-
-#define ENABLE_IMGUI
-
-#ifdef ENABLE_IMGUI
-#include "imgui.h"
-#include "backends/imgui_impl_glfw.h"
-#include "backends/imgui_impl_vulkan.h"
-
-#include <glm/glm.hpp>
+#include "../base/Device.h"
 
 #define _CRT_SECURE_NO_WARNINGS 
-#include <nfd.h>
-#include "../assetManager/AssetManager.h"
 #include <vector>
+#include <string>
+#include <GLFW/glfw3.h>
+#include <vulkan/vulkan_core.h>
 
 class BasicUI
 {
@@ -59,5 +47,3 @@ private:
 
 
 };
-
-#endif // ENABLE_IMGUI

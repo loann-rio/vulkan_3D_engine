@@ -1,7 +1,9 @@
 #pragma once
 
 #include "GameObject.h"
-#include "../base/Window.h"
+#include <GLFW/glfw3.h>
+
+class Input; 
 
 class KeyboardMovementController
 {
@@ -19,7 +21,7 @@ public:
         int lookDown = GLFW_KEY_DOWN;
     };
 
-    void moveInPlaneXZ(GLFWwindow* window, float dt, GameObject* gameObject);
+    void moveInPlaneXZ(Input& input, float dt, GameObject* gameObject);
 
 
     KeyMappings keys{};
