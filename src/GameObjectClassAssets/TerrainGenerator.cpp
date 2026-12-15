@@ -4,9 +4,18 @@
 #include "../Textures/TextureObject.h"
 
 #include <array>
+#include <cstdlib>
+#include <vector>
+#include <glm/fwd.hpp>
+
 #include "../assetManager/ModelManager.h"
 
-void TerrainGenerator::loop(Device& device, AssetManager& assetManager, GameObject& object)
+#include "../assetManager/AssetManager.h"
+#include "../base/Device.h"
+#include "../base/Input.h"
+#include "../objects/GameObject.h"
+
+void TerrainGenerator::loop(Device& device, Input& input, AssetManager& assetManager, GameObject& object)
 {
 	/*int posX = object->transform.translation.x / chunkWorldSide;
 	int posY = object->transform.translation.z / chunkWorldSide;

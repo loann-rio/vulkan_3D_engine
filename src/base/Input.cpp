@@ -7,7 +7,6 @@
 #include <imgui.h>
 #include <imgui_impl_glfw.h>
 
-#include <iostream>
 #include <unordered_map>
 #include <cstdint>
 #include <stdexcept>
@@ -39,8 +38,10 @@ Input::~Input()
 	glfwSetCursorEnterCallback(window, nullptr);
 }
 
-void Input::beginFrame()
+void Input::beginFrame(float dt)
 {
+	deltaTime = dt;
+
 	for (auto& k : keys) k.pressed = k.released = false;
 	for (auto& b : mouseButtons) b.pressed = b.released = false;
 

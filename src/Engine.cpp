@@ -7,8 +7,6 @@
 #include "render/RenderPasses/DepthPass.h"
 #include "objects/GameObject.h"
 #include "objects/objectManager.h"
-#include "objects/KeyboardMovementController.h"
-
 
 // glm
 #define GLM_FORCE_RADIANS
@@ -34,10 +32,6 @@ Engine::Engine() {
 
 void Engine::run()
 {
-    // user inputs
-    KeyboardMovementController cameraController{};
-
-    // UBO
     GlobalUbo ubo{};
     SpotLightUbo spotLightUbo{};
     TerrainUbo terrainUbo{};
@@ -50,7 +44,7 @@ void Engine::run()
     device.waitQueueIdle(device.presentQueue());
 	while (!window.shouldClose())
 	{   
-        input.beginFrame();
+        input.beginFrame(frameTime);
 		glfwPollEvents();
 
         // add loaded async model to gameObjectmap 
@@ -63,7 +57,7 @@ void Engine::run()
 
         int frameIndex = renderer.getFrameIndex();
 
-        assetManager.gameObject().update(frameTime);        
+        assetManager.gameObject().update(input, frameTime);        
 
         GameObjectCamera* camera = dynamic_cast<GameObjectCamera*>(assetManager.gameObject().findByName(objectManager.mainCamera));
 
@@ -71,11 +65,10 @@ void Engine::run()
             auto newCamera = GameObjectFactory::createGameObject<GameObjectCamera>(device, assetManager);
             newCamera->setName("mainCamera");
             camera = dynamic_cast<GameObjectCamera*>(assetManager.gameObject(objectManager.currentScene).add(std::move(newCamera)));
+            camera->setAttachedClass(GameObjectBehavior::createBehaviorFromType("mainCameraBehavior", device));
         }
 
         {
-            if (!renderer.isUiSelected())
-                cameraController.moveInPlaneXZ(input, frameTime, camera);
             camera->updateCameraView();
 
             if (camera->camera->aspectRatio != renderer.getAspectRatio()) {

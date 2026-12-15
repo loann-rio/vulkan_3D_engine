@@ -4,6 +4,7 @@
 #include <stdexcept>
 #include <string>
 #include <memory>
+#include "../base/Input.h"
 
 GameObject* GameObjectManager::add(std::unique_ptr<GameObject> object)
 {
@@ -69,13 +70,13 @@ bool GameObjectManager::removeByName(const std::string& name) noexcept
     return it != idsByName_.end() && remove(it->second);
 }
 
-void GameObjectManager::update(float deltaTime)
+void GameObjectManager::update(Input& input, float deltaTime)
 {
     std::vector<GameObject::id_t> toRemove;
 
     for (auto obj : getByType<GameObject>()) {
         if (!obj->toBeRemoved) {
-            obj->loop();
+            obj->loop(input);
             continue;
         }
 

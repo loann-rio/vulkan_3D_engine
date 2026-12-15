@@ -1,8 +1,11 @@
 #pragma once
 
+#include "Skeleton.h"
+
+#include <cstdint>
+#include <glm/fwd.hpp>
 #include <vector>
 
-#include "Skeleton.h"
 
 namespace animation {
     void sampleClip(const AnimationClip& clip, float time, std::vector<NodePose>& pose);

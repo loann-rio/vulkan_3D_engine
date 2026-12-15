@@ -1,13 +1,19 @@
 #pragma once
 
-#include "GameObject.h"
-#include <GLFW/glfw3.h>
+#include "../base/Input.h"
+#include "../objects/GameObject.h"
+#include "../assetManager/AssetManager.h"
+#include "../base/Device.h"
 
-class Input; 
+class mainCameraBehavior : public GameObjectBehavior {
+	REGISTER_BEHAVIOR(mainCameraBehavior);
 
-class KeyboardMovementController
-{
 public:
+	mainCameraBehavior(Device& device) : device{ device } {}
+
+	void setup(Device& device, AssetManager& assetManager, GameObject& object) override {}
+    void loop(Device& device, Input& input, AssetManager& assetManager, GameObject& object);
+private:
     struct KeyMappings {
         int moveLeft = GLFW_KEY_A;
         int moveRight = GLFW_KEY_D;
@@ -21,12 +27,9 @@ public:
         int lookDown = GLFW_KEY_DOWN;
     };
 
-    void moveInPlaneXZ(Input& input, float dt, GameObject* gameObject);
-
-
     KeyMappings keys{};
     float sensiMove{ 5.0f };
     float sensiLook{ 1.5f };
 
+    Device& device;
 };
-

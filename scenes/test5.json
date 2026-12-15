@@ -1,122 +1,5 @@
 {
     "objects": {
-        "cube": {
-            "detail": 10,
-            "modelType": 1,
-            "primitivesModelType": 2,
-            "texturePath": "assets/textures/emptyTexture.jpg",
-            "transform": {
-                "color": [
-                    0.0,
-                    0.0,
-                    0.0,
-                    0.0
-                ],
-                "rotation": [
-                    -0.4906076192855835,
-                    4.34862756729126,
-                    0.0
-                ],
-                "scale": [
-                    0.5,
-                    0.5,
-                    0.5
-                ],
-                "translation": [
-                    13.72663402557373,
-                    -2.812999963760376,
-                    7.9540534019470215
-                ]
-            },
-            "type": 2
-        },
-        "cube2": {
-            "modelPath": "assets/model/cube.obj",
-            "modelType": 1,
-            "texturePath": "assets/textures/whiteTexture.jpg",
-            "transform": {
-                "color": [
-                    0.0,
-                    0.0,
-                    0.0,
-                    0.0
-                ],
-                "rotation": [
-                    0.0,
-                    0.0,
-                    0.0
-                ],
-                "scale": [
-                    1.0,
-                    1.0,
-                    1.0
-                ],
-                "translation": [
-                    3.940000057220459,
-                    -3.9100000858306885,
-                    0.0
-                ]
-            },
-            "type": 2
-        },
-        "cube3": {
-            "modelPath": "assets/model/cube.obj",
-            "modelType": 1,
-            "texturePath": "assets/textures/whiteTexture.jpg",
-            "transform": {
-                "color": [
-                    0.0,
-                    0.0,
-                    0.0,
-                    0.0
-                ],
-                "rotation": [
-                    0.28999999165534973,
-                    0.5099999904632568,
-                    0.6299999952316284
-                ],
-                "scale": [
-                    1.0,
-                    1.3300000429153442,
-                    1.0
-                ],
-                "translation": [
-                    0.0,
-                    -3.0,
-                    4.699999809265137
-                ]
-            },
-            "type": 2
-        },
-        "cube4": {
-            "modelPath": "assets/model/cube.obj",
-            "modelType": 1,
-            "texturePath": "assets/textures/whiteTexture.jpg",
-            "transform": {
-                "color": [
-                    0.0,
-                    0.0,
-                    0.0,
-                    0.0
-                ],
-                "rotation": [
-                    0.0,
-                    0.0,
-                    0.0
-                ],
-                "scale": [
-                    1.0,
-                    1.0,
-                    1.0
-                ],
-                "translation": [
-                    0.0,
-                    -4.550000190734863,
-                    0.0
-                ]
-            },
-            "type": 2
-        },
         "drone": {
             "modelPath": "assets/model/buster_drone/scene.gltf",
             "modelType": 2,
@@ -177,6 +60,7 @@
         },
         "mainCamera": {
             "aspectRatio": 1.0,
+            "behavior_type": "mainCameraBehavior",
             "farPlane": 100.0,
             "fov": 0.8726646304130554,
             "nearPlane": 0.10000000149011612,
@@ -188,8 +72,8 @@
                     0.0
                 ],
                 "rotation": [
-                    -0.07600276172161102,
-                    0.5475131273269653,
+                    0.14068777859210968,
+                    4.25031042098999,
                     0.0
                 ],
                 "scale": [
@@ -198,17 +82,17 @@
                     1.0
                 ],
                 "translation": [
-                    -3.941734790802002,
-                    -2.9426276683807373,
-                    -7.383307933807373
+                    4.296319484710693,
+                    -1.1853140592575073,
+                    -0.835963249206543
                 ]
             },
             "type": 1
         },
-        "sphere1": {
-            "modelPath": "assets/model/sphere.obj",
-            "modelType": 1,
-            "texturePath": "assets/textures/whiteTexture.jpg",
+        "player": {
+            "behavior_type": "PlayerBehavior",
+            "modelPath": "assets/model/people/UAL1_Standard.glb",
+            "modelType": 2,
             "transform": {
                 "color": [
                     0.0,
@@ -217,9 +101,9 @@
                     0.0
                 ],
                 "rotation": [
-                    -0.2996019721031189,
-                    4.765417098999023,
-                    0.0
+                    0.0,
+                    0.0,
+                    3.141592025756836
                 ],
                 "scale": [
                     1.0,
@@ -227,9 +111,9 @@
                     1.0
                 ],
                 "translation": [
-                    5.393898010253906,
-                    -1.8816196918487549,
-                    3.1716597080230713
+                    0.5899999737739563,
+                    0.20000000298023224,
+                    -4.199999809265137
                 ]
             },
             "type": 2
@@ -272,13 +156,13 @@
             "transform": {
                 "color": [
                     1.0,
-                    0.10980392247438431,
-                    0.10980392247438431,
+                    1.0,
+                    1.0,
                     1.0
                 ],
                 "rotation": [
-                    -0.4906076192855835,
-                    4.476329326629639,
+                    -0.5067840814590454,
+                    3.5462188720703125,
                     0.0
                 ],
                 "scale": [
@@ -287,9 +171,9 @@
                     1.0
                 ],
                 "translation": [
-                    14.023115158081055,
-                    -3.0149569511413574,
-                    7.353878498077393
+                    6.399463176727295,
+                    -6.737323760986328,
+                    11.070737838745117
                 ]
             },
             "type": 3

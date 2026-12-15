@@ -19,13 +19,18 @@ public:
 	Input(GLFWwindow* window);
 	~Input();
 
-	void beginFrame();
+	void beginFrame(float dt);
 
 	ButtonState getKeyState(uint16_t key);
+	ButtonState getButtonState(uint16_t button);
+	glm::vec2 getMousePos();
+	glm::vec2 getMousescroll();
+	std::u32string getText();
 
 	Input(const Input&) = delete;
 	Input& operator=(const Input&) = delete;
 
+	float deltaTime = 0.0f;
 	
 private:
 

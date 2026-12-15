@@ -1,8 +1,15 @@
 #include "ChunkManager.h"
 
 #include <unordered_set>
+#include <cmath>
+#include <vector>
 
-void ChunkManager::loop(Device& device, AssetManager& assetManager, GameObject& object)
+#include "../assetManager/AssetManager.h"
+#include "../base/Device.h"
+#include "../base/Input.h"
+#include "../objects/GameObject.h"
+
+void ChunkManager::loop(Device& device, Input& input, AssetManager& assetManager, GameObject& object)
 {
 
 	// determine current chunk position
