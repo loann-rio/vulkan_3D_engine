@@ -115,11 +115,7 @@ void ObjectManager::loadHardcodedObjects()
 
         }
     }
-/*
-    auto player = assetManager.gameObject().findByName("player");
-    if (!player->hasAttachedClass) {
-        player->setAttachedClass(GameObjectBehavior::createBehaviorFromType("PlayerBehavior", device));
-    }*/
+
 
     /* {
         auto behavior = GameObjectBehavior::createBehaviorFromType("ChunkManager", device);

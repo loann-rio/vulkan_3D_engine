@@ -62,6 +62,8 @@ Input::ButtonState Input::getButtonState(uint16_t button)
 {
 	if (button < 0 || button >= MOUSE_COUNT)
 		throw std::runtime_error("button does not exist");
+
+	return mouseButtons[button];
 }
 
 glm::vec2 Input::getMousePos()

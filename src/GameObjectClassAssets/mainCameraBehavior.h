@@ -6,7 +6,7 @@
 #include "../base/Device.h"
 
 class mainCameraBehavior : public GameObjectBehavior {
-	REGISTER_BEHAVIOR(mainCameraBehavior);
+	//REGISTER_BEHAVIOR(mainCameraBehavior);
 
 public:
 	mainCameraBehavior(Device& device) : device{ device } {}
