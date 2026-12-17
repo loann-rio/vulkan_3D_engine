@@ -120,6 +120,6 @@ void PlayerBehavior::playAnimation(GameObjectModel& model, Animation animation, 
 {
     if (animation == currentAnimation) return;
 
-    model.animator.play(animation, loop);
+    model.animator.play(animation + 2, loop);
     currentAnimation = animation;
 }

@@ -19,8 +19,8 @@ public:
 private:
 
     enum Animation : uint32_t {
-        T_POSE = 0,
-        CROUCH_WALK = 1,
+        T_POSE = 0, //
+        CROUCH_WALK = 1, //3
         CROUCH_IDLE = 2,
         IDLE = 9,
         JOG = 13,

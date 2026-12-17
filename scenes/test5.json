@@ -90,7 +90,7 @@
         },
         "player": {
             "behavior_type": "PlayerBehavior",
-            "modelPath": "assets/model/people/UAL1_Standard.glb",
+            "modelPath": "assets/model/people/megan_UAL.glb",
             "modelType": 2,
             "transform": {
                 "color": [
