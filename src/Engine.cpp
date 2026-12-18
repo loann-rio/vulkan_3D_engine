@@ -57,7 +57,7 @@ void Engine::run()
 
         int frameIndex = renderer.getFrameIndex();
 
-        assetManager.gameObject().update(input, frameTime);        
+        assetManager.gameObject().update(assetManager.threads(), input, frameTime);        
 
         GameObjectCamera* camera = dynamic_cast<GameObjectCamera*>(assetManager.gameObject().findByName(objectManager.mainCamera));
 

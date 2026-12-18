@@ -1,10 +1,13 @@
 #include "GameObjectManager.h"
-#include "../objects/GameObject.h"
 
 #include <stdexcept>
 #include <string>
 #include <memory>
+
+#include "../objects/GameObject.h"
 #include "../base/Input.h"
+#include "ThreadPool.h"
+
 
 GameObject* GameObjectManager::add(std::unique_ptr<GameObject> object)
 {
@@ -70,7 +73,7 @@ bool GameObjectManager::removeByName(const std::string& name) noexcept
     return it != idsByName_.end() && remove(it->second);
 }
 
-void GameObjectManager::update(Input& input, float deltaTime)
+void GameObjectManager::update(ThreadPool& threadPool, Input& input, float deltaTime)
 {
     std::vector<GameObject::id_t> toRemove;
 
@@ -100,11 +103,20 @@ void GameObjectManager::update(Input& input, float deltaTime)
     // update GLTF game objects
     {
         std::vector<GameObjectModel*> objects = getByType<GameObjectModel>();
-        for (auto obj : objects) {
-            obj->update(deltaTime);
-        }
-    }
+        const size_t batchSize = objects.size() / (threadPool.size() + 1) + 1;
 
+        for (size_t start = 0; start < objects.size(); start += batchSize) {
+            const size_t end = std::min(start + batchSize, objects.size());
+
+            threadPool.enqueue([&objects, start, end, deltaTime]() {
+                for (size_t i = start; i < end; ++i) {
+                    objects[i]->update(deltaTime);
+                }
+            }, TaskPriority::High, "GameObjectUpdate");
+        }
+
+        threadPool.join("GameObjectUpdate");
+    }
 }
 
 void GameObjectManager::indexObject(GameObject& object)

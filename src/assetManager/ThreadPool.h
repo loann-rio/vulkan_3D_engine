@@ -8,6 +8,8 @@
 #include <queue>
 #include <thread>
 #include <vector>
+#include <unordered_map>
+#include <string>
 
 enum class TaskPriority : uint8_t {
     High = 0,
@@ -41,29 +43,69 @@ public:
     ThreadPool& operator=(const ThreadPool&) = delete;
 
     template <typename F>
-    void enqueue(F&& job, TaskPriority priority = TaskPriority::Normal) {
+    void enqueue(F&& job, TaskPriority priority = TaskPriority::Normal, std::string tag = "default") {
         {
             std::lock_guard<std::mutex> lock(mtx);
             if (stopping) {
                 return;
             }
-            const auto idx = static_cast<size_t>(priority);
-            queues[idx].emplace(std::forward<F>(job));
+
+            if (taggedJobs.find(tag) == taggedJobs.end()) {
+                taggedJobs[tag] = std::array<std::queue<std::function<void()>>, 3>();
+            }
+
+            taggedJobs[tag][static_cast<size_t>(priority)].emplace(std::forward<F>(job));
+            inFlight[tag]++;
         }
         cv.notify_one();
     }
 
+    void join(std::string tag = "default") {
+        std::unique_lock<std::mutex> lock(mtx);
+
+        while (inFlight[tag] > 0) {
+            std::function<void()> job;
+
+            for (auto& q : taggedJobs[tag]) {
+                if (!q.empty()) {
+                    job = std::move(q.front());
+                    q.pop();
+                    break;
+                }
+            }
+
+            if (!job) {
+                doneCv.wait(lock);
+                continue;
+            }
+
+            lock.unlock();
+            job();
+            lock.lock();
+
+            if (--inFlight[tag] == 0) {
+                doneCv.notify_all();
+            }
+        }
+    }
+
     void clearLowPriority() {
         std::lock_guard<std::mutex> lock(mtx);
-        std::queue<std::function<void()>> empty;
-        std::swap(queues[static_cast<size_t>(TaskPriority::Low)], empty);
+        for (auto& taggedQueue : taggedJobs) {
+            std::queue<std::function<void()>> empty;
+            std::swap(taggedQueue.second[static_cast<size_t>(TaskPriority::Low)], empty);
+        }
     }
+
+    size_t size() const { return workers.size(); }
 
 private:
     bool hasPendingJobs() const {
-        for (const auto& q : queues) {
-            if (!q.empty()) {
-                return true;
+        for (const auto& q : taggedJobs) {
+            for (const auto& queue : q.second) {
+                if (!queue.empty()) {
+                    return true;
+                }
             }
         }
         return false;
@@ -72,6 +114,7 @@ private:
     void workerLoop() {
         while (true) {
             std::function<void()> job;
+            std::string jobTag;
 
             {
                 std::unique_lock<std::mutex> lock(mtx);
@@ -80,23 +123,35 @@ private:
                 if (stopping && !hasPendingJobs()) {
                     return;
                 }
-
-                for (auto& q : queues) {
-                    if (!q.empty()) {
-                        job = std::move(q.front());
-                        q.pop();
-                        break;
+                
+                for (uint8_t i = 0; i < 3 && !job; ++i) {
+                    for (auto& [tag, queues] : taggedJobs) {
+                        if (!queues[i].empty()) {
+                            job = std::move(queues[i].front());
+                            queues[i].pop();
+                            jobTag = tag;
+                            break;
+                        }
                     }
                 }
             }
 
             job();
+
+            {
+                std::lock_guard<std::mutex> lock(mtx);
+                if (--inFlight[jobTag] == 0) {
+                    doneCv.notify_all();
+                }
+            }
         }
     }
 
     std::vector<std::thread> workers;
-    std::array<std::queue<std::function<void()>>, 3> queues;
+    std::unordered_map<std::string, std::array<std::queue<std::function<void()>>, 3>> taggedJobs;
     std::mutex mtx;
     std::condition_variable cv;
+    std::condition_variable doneCv;
+    std::unordered_map<std::string, size_t> inFlight;
     bool stopping = false;
 };
