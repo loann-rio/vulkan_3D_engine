@@ -100,11 +100,11 @@ RenderSystem::RenderSystem(Device& device, AssetManager& assets, RenderSystemCon
 	);
 
 	if (hasInstanceBinding) {
-		ModelInstance identity{ glm::vec4(0.f), glm::vec4(0.f), glm::vec4(1.f) };
+		glm::mat4 identity{ 1.f };
 
 		dummyInstanceBuffer = std::make_unique<Buffer>(
 			device,
-			sizeof(ModelInstance),
+			sizeof(glm::mat4),
 			1,
 			VK_BUFFER_USAGE_VERTEX_BUFFER_BIT,
 			VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT
@@ -319,9 +319,7 @@ void RenderSystem::drawModel(VkCommandBuffer& commandBuffer, ModelAsset* model, 
 		);
 	}
 
-	uint32_t firstInstance = (instanceCount < 2) ? 0 : 1;
-
-	vkCmdDrawIndexed(commandBuffer, primitive.indexCount, std::max((uint32_t) 1, instanceCount), primitive.firstIndex, 0, firstInstance);
+	vkCmdDrawIndexed(commandBuffer, primitive.indexCount, std::max((uint32_t) 1, instanceCount), primitive.firstIndex, 0, 0);
 }
 
 void RenderSystem::drawDepth(VkCommandBuffer& commandBuffer, ModelAsset* model, Primitive& primitive, uint32_t modelMatrixIndex, uint32_t cameraIndex, uint32_t instanceCount = 1) const
@@ -344,10 +342,7 @@ void RenderSystem::drawDepth(VkCommandBuffer& commandBuffer, ModelAsset* model, 
 		&push
 	);
 
-	// non-instanced objects have instanceCount == 0, still draw them once
-	uint32_t firstInstance = (instanceCount < 2) ? 0 : 1;
-
-	vkCmdDrawIndexed(commandBuffer, primitive.indexCount, std::max((uint32_t) 1, instanceCount), primitive.firstIndex, 0, firstInstance);
+	vkCmdDrawIndexed(commandBuffer, primitive.indexCount, std::max((uint32_t) 1, instanceCount), primitive.firstIndex, 0, 0);
 }
 
 bool RenderSystem::bindPose(VkCommandBuffer& commandBuffer, GameObjectModel& obj, uint16_t frameIndex) const

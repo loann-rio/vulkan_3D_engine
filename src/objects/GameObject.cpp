@@ -124,13 +124,22 @@ std::string GameObject::getName() const
 
 void GameObjectModel::setMultipleInstances(std::vector<ModelInstance> instances)
 {
-    enableCpuCulling = false; // not managed for multiple instance, should be doe on gpu
-
-    VkDeviceSize bufferSize = sizeof(ModelInstance) * instances.size();
     instanceCount = static_cast<uint32_t>(instances.size());
     if (instanceCount == 0) return;
 
-    uint32_t instanceSize = sizeof(ModelInstance);
+    enableCpuCulling = false; // not managed for multiple instance, should be done on gpu
+
+    std::vector<glm::mat4> matrices;
+    for (const auto& instance : instances) {
+        TransformComponent instanceTransform;
+        instanceTransform.translation = glm::vec3(instance.position);
+        instanceTransform.rotation    = glm::vec3(instance.rotation);
+        instanceTransform.scale       = glm::vec3(instance.scale);
+        matrices.push_back(instanceTransform.mat4());
+    }
+
+    VkDeviceSize bufferSize   = sizeof(glm::mat4) * instanceCount;
+    uint32_t     instanceSize = sizeof(glm::mat4);
 
     Buffer stagingBuffer{ 
         device, 
@@ -141,7 +150,7 @@ void GameObjectModel::setMultipleInstances(std::vector<ModelInstance> instances)
     };
 
     stagingBuffer.map(); 
-    stagingBuffer.writeToBuffer(instances.data()); 
+    stagingBuffer.writeToBuffer(matrices.data()); 
 
     instancesBuffer = std::make_unique<Buffer>(  
         device, 
@@ -152,41 +161,35 @@ void GameObjectModel::setMultipleInstances(std::vector<ModelInstance> instances)
     );
 
     device.copyBuffer(stagingBuffer.getBuffer(), instancesBuffer->getBuffer(), bufferSize); 
-
-    frameInstancesBuffer.clear();
-    frameInstancesBuffer.resize(Swap_chain::MAX_FRAMES_IN_FLIGHT);
-
-    for (size_t i = 0; i < frameInstancesBuffer.size(); ++i) {
-        frameInstancesBuffer[i] = std::make_unique<Buffer>(
-            device,
-            instanceSize,
-            instanceCount,
-            VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
-            VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT
-        );
-
-        device.copyBuffer(instancesBuffer->getBuffer(), frameInstancesBuffer[i]->getBuffer(), bufferSize);
-    }
 }
 
 void GameObjectModel::createInstanceComputeDescriptorSets(DescriptorPool& pool)
 {
     instanceComputeDescriptorSets.clear();
 
-    // nothing to do if no instances or no buffers
-    if (!instancesBuffer || frameInstancesBuffer.empty()) return;
+    // nothing to do if no instances
+    if (!instancesBuffer) return;
+
+    frameInstancesBuffer.clear();
+    frameInstancesBuffer.resize(Swap_chain::MAX_FRAMES_IN_FLIGHT);
 
     instanceComputeDescriptorSets.resize(frameInstancesBuffer.size(), VK_NULL_HANDLE);
-
-    for (size_t i = 0; i < frameInstancesBuffer.size(); ++i) {
-        VkDescriptorSet set = VK_NULL_HANDLE;
-        Buffer* dstBuffer = frameInstancesBuffer[i].get();
-        if (!dstBuffer) continue;
-
-        auto setLayout = DescriptorSetLayout::Builder(device)
+    
+    auto setLayout = DescriptorSetLayout::Builder(device)
             .addBinding(0, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, VK_SHADER_STAGE_COMPUTE_BIT)
             .addBinding(1, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, VK_SHADER_STAGE_COMPUTE_BIT)
             .build();
+
+    for (size_t i = 0; i < frameInstancesBuffer.size(); ++i) {
+        frameInstancesBuffer[i] = std::make_unique<Buffer>(
+            device,
+            sizeof(glm::mat4),
+            instanceCount,
+            VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+            VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT
+        );
+
+        device.copyBuffer(instancesBuffer->getBuffer(), frameInstancesBuffer[i]->getBuffer(), instancesBuffer->getBufferSize());
 
         VkDescriptorSet computeSet = VK_NULL_HANDLE;
         if (!pool.allocateDescriptor(setLayout->getDescriptorSetLayout(), computeSet)) {
@@ -195,7 +198,7 @@ void GameObjectModel::createInstanceComputeDescriptorSets(DescriptorPool& pool)
         }
 
         auto srcInfo = instancesBuffer.get()->descriptorInfo();
-        auto dstInfo = dstBuffer->descriptorInfo();
+        auto dstInfo = frameInstancesBuffer[i]->descriptorInfo();
 
         DescriptorWriter(*setLayout, pool)
             .writeBuffer(0, &srcInfo)

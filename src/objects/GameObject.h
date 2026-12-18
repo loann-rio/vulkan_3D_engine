@@ -305,6 +305,7 @@ public:
 
 	Buffer* getOriginalInstancesBuffer() const { return instancesBuffer ? instancesBuffer.get() : nullptr; }
 	Buffer* getFrameInstancesBuffer(uint16_t index) const {
+		if (frameInstancesBuffer.empty()) return instancesBuffer.get();
 		if (index >= frameInstancesBuffer.size()) return nullptr;
 		return frameInstancesBuffer[index].get();
 	}
@@ -337,7 +338,7 @@ public:
 	bool hasModel = false;
 
 
-	GameObjectModel(id_t id, Device& device, AssetManager& assets) : GameObject(id, device, assets) { setMultipleInstances({}); }
+	GameObjectModel(id_t id, Device& device, AssetManager& assets) : GameObject(id, device, assets) {}
 private:
 	std::vector<std::unique_ptr<Buffer>> framePoseBuffers;
 	std::vector<VkDescriptorSet> poseDescriptorSets;
@@ -352,7 +353,7 @@ private:
 	std::unique_ptr<Buffer> instancesBuffer = nullptr;
 	std::vector<std::unique_ptr<Buffer>> frameInstancesBuffer;
 	std::vector<VkDescriptorSet> instanceComputeDescriptorSets;
-	uint32_t instanceCount = 1;
+	uint32_t instanceCount = 0;
 
 	friend class GameObjectFactory; 
 };

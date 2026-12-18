@@ -7,18 +7,12 @@ layout(push_constant) uniform Push {
     int count;
 } pc;
 
-struct Instance {
-    vec4 position; 
-    vec4 rotation;
-    vec4 scale;
-};
-
 layout(std430, set = 0, binding = 0) readonly buffer InputInstances {
-    Instance dataIn[];
+    mat4 dataIn[];
 };
 
 layout(std430, set = 0, binding = 1) writeonly buffer OutputInstances {
-    Instance dataOut[];
+    mat4 dataOut[];
 };
 
 vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
@@ -75,8 +69,8 @@ void main() {
         return;
     }
 
-    Instance inInst = dataIn[idx];
-    vec3 pos = inInst.position.xyz;
+    mat4 inMat = dataIn[idx];
+    vec3 pos   = inMat[3].xyz;
 
     float time = pc.time / 10;
     float baseFreq = 0.08;    
@@ -93,17 +87,13 @@ void main() {
     float intensity = snoise(samplePos * 0.6 + vec2(time * timeSpeed * 0.6)) * 0.6 + 0.4;
     float sway = amplitude * intensity * (0.5 + 0.5 * snoise(samplePos * 1.5 + time * timeSpeed));
 
-    pos.x += dir.x * sway;
-    pos.z += dir.y * sway * 0.6;
+    float tilt  = sway * 1.8;
+    mat3  tiltX = mat3(1.0, 0.0,        0.0,
+                       0.0, cos(tilt),  sin(tilt),
+                       0.0, -sin(tilt), cos(tilt));
 
-    pos.y += snoise(samplePos * 0.9 + time * (timeSpeed * 2.0)) * verticalBobbing;
+    mat4 outMat = mat4(tiltX * mat3(inMat));
+    outMat[3]   = vec4(pos, 1.0);
 
-    Instance outInst;
-    outInst.position = vec4(pos, 1.0);
-    outInst.rotation = inInst.rotation;
-
-    outInst.rotation.x = inInst.rotation.x + sway * 1.8;
-    outInst.scale = inInst.scale;
-
-    dataOut[idx] = outInst;
+    dataOut[idx] = outMat;
 }

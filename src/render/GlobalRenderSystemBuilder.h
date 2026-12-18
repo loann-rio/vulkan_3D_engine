@@ -20,13 +20,13 @@ namespace {
     }
 
     std::vector<VkVertexInputAttributeDescription> getInstanceInputAttributeDescriptions(uint32_t firstLocation) {
-        return {
-            { firstLocation + 0, 1, VK_FORMAT_R32G32B32_SFLOAT, offsetof(ModelInstance, position) },
-            { firstLocation + 1, 1, VK_FORMAT_R32G32B32_SFLOAT, offsetof(ModelInstance, rotation) },
-            { firstLocation + 2, 1, VK_FORMAT_R32G32B32_SFLOAT, offsetof(ModelInstance, scale) }
+         return {
+            { firstLocation + 0, 1, VK_FORMAT_R32G32B32A32_SFLOAT, 0  },
+            { firstLocation + 1, 1, VK_FORMAT_R32G32B32A32_SFLOAT, 16 },
+            { firstLocation + 2, 1, VK_FORMAT_R32G32B32A32_SFLOAT, 32 },
+            { firstLocation + 3, 1, VK_FORMAT_R32G32B32A32_SFLOAT, 48 }
         };
     }
-
 }
 
 
@@ -84,7 +84,7 @@ public:
                 auto instanceAttributes = getInstanceInputAttributeDescriptions(static_cast<uint32_t>(attributeDescription.size()));
                 attributeDescription.insert(attributeDescription.end(), instanceAttributes.begin(), instanceAttributes.end());
 
-                bindingDescription.push_back({ 1, static_cast<uint32_t>(sizeof(ModelInstance)), VK_VERTEX_INPUT_RATE_INSTANCE });
+                bindingDescription.push_back({ 1, static_cast<uint32_t>(sizeof(glm::mat4)), VK_VERTEX_INPUT_RATE_INSTANCE });
             }
         }
         else {

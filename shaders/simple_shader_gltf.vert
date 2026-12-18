@@ -10,9 +10,7 @@ layout(location = 4) in vec2 uv1;
 layout(location = 5) in uvec4 joint0;
 layout(location = 6) in vec4 weight0; 
 
-layout(location = 7) in vec3 instancePosition;
-layout(location = 8) in vec3 instanceRotation;
-layout(location = 9) in vec3 instanceScale; 
+layout(location = 7) in mat4 instanceTransform; 
 
 
 layout(location = 0) out vec3 fragColor;
@@ -80,35 +78,10 @@ mat4 localMatrix() {
              + weight0.w * pose.m[push.jointOffset + joint0.w];
 }
 
-mat4 composeModelMatrix(vec3 translation, vec3 rotation, vec3 scale) { 
-    float c3 = cos(rotation.z);
-    float s3 = sin(rotation.z);
-    float c2 = cos(rotation.x);
-    float s2 = sin(rotation.x);
-    float c1 = cos(rotation.y);
-    float s1 = sin(rotation.y);
-
-    return mat4(
-        vec4(scale.x * (c1 * c3 + s1 * s2 * s3), scale.x * (c2 * s3), scale.x * (c1 * s2 * s3 - c3 * s1), 0.0),
-        vec4(scale.y * (c3 * s1 * s2 - c1 * s3), scale.y * (c2 * c3), scale.y * (c1 * c3 * s2 + s1 * s3), 0.0),
-        vec4(scale.z * (c2 * s1), scale.z * (-s2), scale.z * (c1 * c2), 0.0),
-        vec4(translation, 1.0)
-    );
-}
-
 void main() {
-	mat4 model;
+	mat4 model = objects[push.matrixIndex].model * instanceTransform;
 
-	if (gl_InstanceIndex > 0) {
-		model = objects[push.matrixIndex].model * composeModelMatrix(instancePosition, instanceRotation, instanceScale);
-	} 
-	else
-	{
-		model = objects[push.matrixIndex].model ;
-	}
-     
-    mat4 local = localMatrix(); 
-    mat4 world = model * local;
+    mat4 world = model * localMatrix();
     vec4 positionWorld = world * vec4(position, 1.0);
 
     for (uint indexSpotLight = 0; indexSpotLight < spotLightUbo.numLights && indexSpotLight < MAX_NUM_SPOT_LIGHT; ++indexSpotLight) {

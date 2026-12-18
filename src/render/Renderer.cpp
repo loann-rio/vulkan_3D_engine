@@ -278,12 +278,6 @@ void Renderer::renderFrame(FrameInfo& frameInfo, ObjectManager& objectManager)
 			vkCmdResetQueryPool(commandBuffer, timestampPool, frameInfo.frameIndex * 2, 2);
 			vkCmdWriteTimestamp(commandBuffer, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, timestampPool, frameInfo.frameIndex * 2);
 
-			depthPass->recordPass(
-				objectManager,
-				frameInfo,
-				commandBuffer
-			);
-			
 			for (ComputeObject computeObject : objectManager.computeList) {
 				computePass->recordPass(
 					frameInfo,
@@ -291,6 +285,12 @@ void Renderer::renderFrame(FrameInfo& frameInfo, ObjectManager& objectManager)
 					computeObject
 				);
 			}
+			
+			depthPass->recordPass(
+				objectManager,
+				frameInfo,
+				commandBuffer
+			);
 			
 			colorPass->recordPass(
 				objectManager,
