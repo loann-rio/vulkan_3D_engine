@@ -79,18 +79,6 @@ TEST(Camera, ViewYXZMatchesViewDirection) {
     EXPECT_NEAR(b.z, 4.f, 1e-5f);
 }
 
-TEST(Camera, GetPositionReturnsViewPosition) {
-    Camera camera;
-    camera.setViewTarget({ 5.f, 2.f, -3.f }, { 0.f, 0.f, 0.f });
-
-    glm::vec3 position = camera.getPosition();
-
-    EXPECT_NEAR(position.x, 5.f, 1e-5f);
-    EXPECT_NEAR(position.y, 2.f, 1e-5f);
-    EXPECT_NEAR(position.z, -3.f, 1e-5f);
-}
-
-
 class CameraFrustum : public ::testing::Test {
 protected:
     void SetUp() override {

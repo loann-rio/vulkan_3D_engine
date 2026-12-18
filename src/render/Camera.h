@@ -39,7 +39,6 @@ public:
 
 	const glm::mat4& getProjection() const { return projectionMatrix;  }
 	const glm::mat4& getView() const { return viewMatrix; }
-	const glm::vec3 getPosition() const { return glm::vec3(inverseViewMatrix[3]); }
 	const std::array<FrustumPlane, 6>& getFrustum() const { return frustrum; }
 	
 	float aspectRatio = 1.0f;
@@ -52,6 +51,5 @@ private:
 
 	glm::mat4 projectionMatrix{ 1.f };
 	glm::mat4 viewMatrix{ 1.f };
-	glm::mat4 inverseViewMatrix{ 1.f };
 };
 
