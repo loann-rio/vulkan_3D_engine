@@ -85,7 +85,7 @@ void ObjectManager::loadHardcodedObjects()
 
         ComputeObject computeGrass{
             true,
-            (instances.size() + 255) / 255, 
+            (instances.size() + 255) / 256, 
             1, 
             1,
             instances.size(),
