@@ -60,7 +60,6 @@
         },
         "mainCamera": {
             "aspectRatio": 1.0,
-            "behavior_type": "mainCameraBehavior",
             "farPlane": 100.0,
             "fov": 0.8726646304130554,
             "nearPlane": 0.10000000149011612,
