@@ -13,6 +13,7 @@
 #include "Decoder/IModelDecoder.h"
 #include "Animation/Skeleton.h"
 #include "BoundingBox.h"
+#include <string>
 
 class ModelBuilder;
 

@@ -5,6 +5,7 @@
 #include <GLFW/glfw3.h>
 
 #include <string>
+#include <vulkan/vulkan_core.h>
 
 #pragma comment (lib, "User32.lib")
 #pragma comment (lib, "Shell32.lib")
@@ -39,7 +40,7 @@ public:
 
 	void createWindowSurface(VkInstance instance, VkSurfaceKHR* surface);
 
-	bool wasWindowResized() { return frameBufferResized; }
+	bool wasWindowResized() const { return frameBufferResized; }
 	void resetWindowResizedFlag() { frameBufferResized = false; }
 	GLFWwindow* getGLFWwindow() const { return window; }
 };

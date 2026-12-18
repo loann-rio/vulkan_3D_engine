@@ -184,6 +184,7 @@ comdlg32.lib;ktx.lib</AdditionalDependencies>
     <ClCompile Include="src\assetManager\GameObjectManager.cpp" />
     <ClCompile Include="src\assetManager\TextureManager.cpp" />
     <ClCompile Include="src\base\ComputePipeline.cpp" />
+    <ClCompile Include="src\base\Input.cpp" />
     <ClCompile Include="src\Engine.cpp" />
     <ClCompile Include="src\base\Buffer.cpp" />
     <ClCompile Include="src\base\descriptors.cpp" />
@@ -194,6 +195,8 @@ comdlg32.lib;ktx.lib</AdditionalDependencies>
     <ClCompile Include="src\base\Window.cpp" />
     <ClCompile Include="src\GameObjectClassAssets\ChunkManager.cpp" />
     <ClCompile Include="src\GameObjectClassAssets\finiteSizedTerrainGeneration.cpp" />
+    <ClCompile Include="src\GameObjectClassAssets\mainCameraBehavior.cpp" />
+    <ClCompile Include="src\GameObjectClassAssets\PlayerBehavior.cpp" />
     <ClCompile Include="src\GameObjectClassAssets\TerrainGenerator.cpp" />
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\model\Animation\Animation.cpp" />
@@ -207,7 +210,6 @@ comdlg32.lib;ktx.lib</AdditionalDependencies>
     <ClCompile Include="src\objects\BasicUI.cpp" />
     <ClCompile Include="src\objects\GameObject.cpp" />
     <ClCompile Include="src\objects\GameObjectRegistry.cpp" />
-    <ClCompile Include="src\objects\KeyboardMovementController.cpp" />
     <ClCompile Include="src\objects\objectManager.cpp" />
     <ClCompile Include="src\render\Camera.cpp" />
     <ClCompile Include="src\render\ComputeSystem.cpp" />
@@ -243,6 +245,7 @@ comdlg32.lib;ktx.lib</AdditionalDependencies>
     <ClInclude Include="src\assetManager\TextureManager.h" />
     <ClInclude Include="src\assetManager\ThreadPool.h" />
     <ClInclude Include="src\base\ComputePipeline.h" />
+    <ClInclude Include="src\base\Input.h" />
     <ClInclude Include="src\Engine.h" />
     <ClInclude Include="src\base\Buffer.h" />
     <ClInclude Include="src\base\descriptors.h" />
@@ -258,7 +261,9 @@ comdlg32.lib;ktx.lib</AdditionalDependencies>
     <ClInclude Include="src\base\Window.h" />
     <ClInclude Include="src\GameObjectClassAssets\ChunkManager.h" />
     <ClInclude Include="src\GameObjectClassAssets\finiteSizedTerrainGeneration.h" />
+    <ClInclude Include="src\GameObjectClassAssets\mainCameraBehavior.h" />
     <ClInclude Include="src\GameObjectClassAssets\mainLightBehavior.h" />
+    <ClInclude Include="src\GameObjectClassAssets\PlayerBehavior.h" />
     <ClInclude Include="src\GameObjectClassAssets\TerrainGenerator.h" />
     <ClInclude Include="src\GameObjectClassAssets\test.h" />
     <ClInclude Include="src\model\Animation\Animation.h" />
@@ -278,7 +283,6 @@ comdlg32.lib;ktx.lib</AdditionalDependencies>
     <ClInclude Include="src\objects\BasicUI.h" />
     <ClInclude Include="src\objects\GameObject.h" />
     <ClInclude Include="src\objects\GameObjectRegistry.h" />
-    <ClInclude Include="src\objects\KeyboardMovementController.h" />
     <ClInclude Include="src\objects\objectManager.h" />
     <ClInclude Include="src\render\Camera.h" />
     <ClInclude Include="src\render\ComputeSystem.h" />

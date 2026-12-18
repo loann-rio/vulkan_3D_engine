@@ -22,6 +22,8 @@
 #include <cstdint>
 #include <string>
 #include <utility>
+#include "../base/Input.h"
+#include <iostream>
 
 #define REGISTER_BEHAVIOR(T)                                \
     std::string getClassName() const override { return #T; }\
@@ -98,7 +100,7 @@ public:
 	virtual std::string getClassName() const = 0;
 
 	virtual void setup(Device& device, AssetManager& assetManager, GameObject& object) = 0;
-	virtual void loop(Device& device, AssetManager& assetManager, GameObject& object) = 0;
+	virtual void loop(Device& device, Input& input, AssetManager& assetManager, GameObject& object) = 0;
 
 	// Factory signature
 	using CreatorFn = std::function<std::unique_ptr<GameObjectBehavior>(Device&)>;
@@ -114,6 +116,8 @@ public:
 		if (it != getRegistry().end()) {
 			return it->second(device);
 		}
+
+		std::cout << "unknown behavior type: " << name << "\n";
 		return nullptr; // unknown behavior type
 	}
 
@@ -132,7 +136,7 @@ public:
 	using Map = std::unordered_map<id_t, std::unique_ptr<GameObject>>;
 
 	virtual GameObjectType getType() const { return GameObjectType::UNKNOWN; }
-	id_t getId() { return id; } 
+	id_t getId() const { return id; }
 
 	GameObject(const GameObject&) = delete;
 	GameObject& operator=(const GameObject&) = delete;
@@ -170,7 +174,7 @@ public:
 
 	void setAttachedClass(std::unique_ptr<GameObjectBehavior> attClass) { attachedClass = std::move(attClass); hasAttachedClass = true;} 
 	void setup() { if (hasAttachedClass) attachedClass->setup(device, assets, *this); } 
-	void loop() { if (hasAttachedClass) attachedClass->loop(device, assets, *this); }
+	void loop(Input& input) { if (hasAttachedClass) attachedClass->loop(device, input, assets, *this); }
 	
 	// mark for removal
 	bool toBeRemoved = false;
@@ -307,9 +311,6 @@ public:
 
 	uint32_t getInstanceCount() const { return instanceCount; }
 
-
-
-
 	void debugUI(); 
 
 	std::vector<ModelManager::ModelID> lodModelAssets;
@@ -333,6 +334,8 @@ public:
 	Animator animator;
 
 	uint32_t gpuObjectIndex{ 0 };
+	bool hasModel = false;
+
 
 	GameObjectModel(id_t id, Device& device, AssetManager& assets) : GameObject(id, device, assets) { setMultipleInstances({}); }
 private:
@@ -340,7 +343,6 @@ private:
 	std::vector<VkDescriptorSet> poseDescriptorSets;
 	int32_t animationIndex{ 0 };
 
-	bool hasModel = false;
 	bool enableCpuCulling = true;
 
 	ModelType modelType = ModelType::UNDEFINED_MODEL;

@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "../objects/GameObject.h"
+#include "../base/Input.h"
 
 
 class GameObjectManager final
@@ -18,7 +19,7 @@ public:
     GameObjectManager(const GameObjectManager&) = delete;
     GameObjectManager& operator=(const GameObjectManager&) = delete;
 
-    GameObject& add(std::unique_ptr<GameObject> object);
+    GameObject* add(std::unique_ptr<GameObject> object);
     GameObject* find(ObjectId id) noexcept;
     GameObject* findByName(const std::string& name) noexcept;
 
@@ -28,7 +29,7 @@ public:
     bool remove(ObjectId id) noexcept;
     bool removeByName(const std::string& name) noexcept;
 
-    void update(float deltaTime);
+    void update(Input& input, float deltaTime);
 
     void setCurrentTargetScene(const std::string& sceneName) { currentTargetScene = sceneName; }
 

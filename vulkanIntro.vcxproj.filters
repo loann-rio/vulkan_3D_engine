@@ -82,9 +82,6 @@
     <ClCompile Include="src\objects\GameObject.cpp">
       <Filter>objects</Filter>
     </ClCompile>
-    <ClCompile Include="src\objects\KeyboardMovementController.cpp">
-      <Filter>objects</Filter>
-    </ClCompile>
     <ClCompile Include="src\objects\objectManager.cpp">
       <Filter>objects</Filter>
     </ClCompile>
@@ -228,6 +225,9 @@
     <ClCompile Include="src\Scene\SceneSaver.cpp">
       <Filter>Scene</Filter>
     </ClCompile>
+    <ClCompile Include="src\base\Input.cpp" />
+    <ClCompile Include="src\GameObjectClassAssets\mainCameraBehavior.cpp" />
+    <ClCompile Include="src\GameObjectClassAssets\PlayerBehavior.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="tiny_gltf.h">
@@ -237,9 +237,6 @@
       <Filter>objects</Filter>
     </ClInclude>
     <ClInclude Include="src\objects\GameObject.h">
-      <Filter>objects</Filter>
-    </ClInclude>
-    <ClInclude Include="src\objects\KeyboardMovementController.h">
       <Filter>objects</Filter>
     </ClInclude>
     <ClInclude Include="src\objects\objectManager.h">
@@ -444,6 +441,15 @@
     </ClInclude>
     <ClInclude Include="src\assetManager\ThreadPool.h">
       <Filter>assetManager</Filter>
+    </ClInclude>
+    <ClInclude Include="src\base\Input.h">
+      <Filter>base</Filter>
+    </ClInclude>
+    <ClInclude Include="src\GameObjectClassAssets\mainCameraBehavior.h">
+      <Filter>GameObjectClassAssets</Filter>
+    </ClInclude>
+    <ClInclude Include="src\GameObjectClassAssets\PlayerBehavior.h">
+      <Filter>GameObjectClassAssets</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

@@ -12,6 +12,7 @@
 #include <array>
 #include "../assetManager/ModelManager.h"
 #include "../assetManager/AssetManager.h"
+#include "../base/Input.h"
 
 
 class TerrainGenerator : public GameObjectBehavior 
@@ -37,7 +38,7 @@ public:
 	REGISTER_BEHAVIOR(TerrainGenerator);
 
 	void setup(Device& device, AssetManager& assetManager, GameObject& object) override {}
-	void loop(Device& device, AssetManager& assetManager, GameObject& object) override;
+	void loop(Device& device, Input& input, AssetManager& assetManager, GameObject& object) override;
 
 	TerrainGenerator(Device& device);
 	std::vector<std::vector<glm::vec2>> generateChunck(float Xoffset, float Yoffset);

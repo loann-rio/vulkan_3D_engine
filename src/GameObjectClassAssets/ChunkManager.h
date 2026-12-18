@@ -4,10 +4,16 @@
 
 #include "../base/Device.h"
 #include "../objects/objectManager.h"
+#include "../assetManager/AssetManager.h"
+#include "../base/Input.h"
+#include "../objects/GameObject.h"
 
 #include <unordered_set>
 #include <iostream>
 #include <vector>
+#include <cstdint>
+#include <map>
+
 
 
 class ChunkManager : public GameObjectBehavior
@@ -18,7 +24,7 @@ public:
 	ChunkManager(Device& device) : device{ device } {}
 
 	void setup(Device& device, AssetManager& assetManager, GameObject& object) override {} 
-	void loop(Device& device, AssetManager& assetManager, GameObject& object) override;
+	void loop(Device& device, Input& input, AssetManager& assetManager, GameObject& object) override;
 
 private:
 

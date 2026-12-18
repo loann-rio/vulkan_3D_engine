@@ -2,7 +2,7 @@
 
 #include "base/Window.h"
 #include "base/Device.h"
-
+#include "base/Input.h"
 #include "render/Renderer.h"
 #include "objects/objectManager.h"
 
@@ -30,4 +30,5 @@ private:
 	AssetManager assetManager{};
 	ObjectManager objectManager{ device, assetManager };
 	Renderer renderer{ window, device, assetManager, objectManager };
+	Input input{ window.getGLFWwindow() };
 };

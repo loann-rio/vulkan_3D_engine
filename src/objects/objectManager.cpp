@@ -116,37 +116,6 @@ void ObjectManager::loadHardcodedObjects()
         }
     }
 
-    {
-        ModelBuilder builder(device, assetManager);
-        ModelManager::ModelID id = assetManager.models().create(builder.fromFile("assets/model/people/UAL1_Standard.glb"), assetManager.threads());
-
-        if (id)
-        {
-
-            //auto behavior = GameObjectBehavior::createBehaviorFromType("PlayerBehavior", device);
-
-            auto gameObject = GameObjectFactory::createGameObject<GameObjectModel>(device, assetManager);
-            gameObject->setName("player");
-            //gameObject->setAttachedClass(std::move(behavior));
-            gameObject->setModelType(ModelType::GLTF_MODEL);
-            gameObject->setModel(id);
-            gameObject->transform.rotation = { 0.33f, 0.f, 3.141592f };
-            gameObject->transform.translation = { 0.33f, 2.6f, -4.2f };
-            gameObject->saveable = false;
-            gameObject->createPoseResources(*globalPool);
-
-            auto& obj = assetManager.gameObject(currentScene).add(std::move(gameObject));
-
-            // player camera -> child of player
-
-            auto cameraObject = GameObjectFactory::createGameObject<GameObjectCamera>(device, assetManager, 0.5f, 1.f, 0.1f, 100.f);
-            cameraObject->setName("player camera");
-            cameraObject->transform.translation = { 1, -1, 1 };
-            cameraObject->saveable = false;
-            cameraObject->setParent(&obj);
-            assetManager.gameObject(currentScene).add(std::move(cameraObject));
-        }
-    }
 
     /* {
         auto behavior = GameObjectBehavior::createBehaviorFromType("ChunkManager", device);
@@ -156,7 +125,7 @@ void ObjectManager::loadHardcodedObjects()
 		gameObject->saveable = false;
 		pushGameObject(std::move(gameObject));
     }*/
-
+     
 }
 
 void ObjectManager::createPrimitive(PrimitivesModelType type, int detail, TransformComponent transform, const std::string& name, const std::string& filePathTexture, const std::string& targetScene)
