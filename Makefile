@@ -62,7 +62,17 @@ DEPS    := $(OBJECTS:.o=.d)
 SHADERS     := $(filter-out shaders/terrainHeight.vert, $(wildcard shaders/*.vert shaders/*.frag shaders/*.comp))
 SHADERS_SPV := $(SHADERS:=.spv)
 
-.PHONY: all shaders run clean
+TEST_TARGET  := $(BUILD_DIR)/tests
+TEST_SOURCES := $(filter-out vulkan_game_engine_test/pch.cpp, $(wildcard vulkan_game_engine_test/*.cpp)) \
+                src/render/Camera.cpp \
+                src/model/Animation/Animation.cpp \
+                $(wildcard src/Textures/Decoder/*.cpp) \
+                $(wildcard src/model/Decoder/*.cpp) \
+                $(wildcard src/model/Vertex/*.cpp)
+TEST_OBJECTS := $(patsubst %,$(BUILD_DIR)/obj/%.o,$(TEST_SOURCES))
+DEPS         += $(TEST_OBJECTS:.o=.d)
+
+.PHONY: all shaders run clean test
 
 all: $(BUILD_DIR)/$(TARGET) $(DLLS) shaders
 
@@ -88,6 +98,13 @@ shaders/%.spv: shaders/%
 
 run: all
 	$(RUN)
+
+test: $(TEST_TARGET) $(DLLS)
+	./$(TEST_TARGET)
+
+$(TEST_TARGET): INCLUDES += -Ivulkan_game_engine_test $(shell pkg-config --cflags gtest_main)
+$(TEST_TARGET): $(TEST_OBJECTS)
+	$(CXX) $^ -o $@ $(LDFLAGS) $(LIBS) $(shell pkg-config --libs gtest_main)
 
 clean:
 	$(call RMDIR,$(BUILD_DIR))
