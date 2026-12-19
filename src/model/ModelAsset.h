@@ -17,7 +17,7 @@
 
 class ModelBuilder;
 
-constexpr uint32_t MAX_MODEL_TEXTURES = 64u;
+constexpr uint32_t MAX_MODEL_TEXTURES = 128u;
 
 struct alignas(16) ShaderMaterialData {
 	glm::vec4 baseColorFactor{ 1.f };
