@@ -2,6 +2,7 @@
 
 #include <iostream>
 #include <cstdio>
+#include <filesystem>
 #include <iterator>
 #include <stdexcept>
 #include <string>
@@ -381,7 +382,7 @@ void BasicUI::createSkyboxWindow(ObjectManager* manager)
     ImGui::InputTextWithHint("##path", "enter texture path", path, IM_ARRAYSIZE(path));
 
     if (ImGui::Button("open dialog")) {
-        std::string filePath = openFileDialog("ktx, hdr", "assets/skybox");
+        std::string filePath = openFileDialog("ktx,hdr", "assets/skybox");
 
         if (!filePath.empty())
             snprintf(path, sizeof(path), "%s", filePath.c_str());
@@ -493,7 +494,11 @@ std::string BasicUI::openFileDialog(const char* filter, const char* defaultPath)
 {
     nfdchar_t* outPath = nullptr;
 
-    nfdresult_t result = NFD_OpenDialog(filter, defaultPath, &outPath);
+    std::string absPath;
+    if (defaultPath)
+        absPath = std::filesystem::absolute(defaultPath).make_preferred().string();
+
+    nfdresult_t result = NFD_OpenDialog(filter, absPath.empty() ? nullptr : absPath.c_str(), &outPath);
     if (result == NFD_OKAY) {
         std::cout << "Selected file: " << outPath << "\n";
         return std::string{ outPath };
