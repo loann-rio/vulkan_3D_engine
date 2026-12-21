@@ -9,6 +9,7 @@
 
 #include "../Textures/TextureBuilder.h"
 #include "../Textures/TextureObject.h"
+#include "../Textures/TextureUploader.h"
 #include "../model/ModelBuilder.h"
 #include "../model/Vertex/ObjVertexData.h"
 #include "../assetManager/ModelManager.h"
@@ -248,6 +249,21 @@ void Renderer::generateSkybox(const std::string pathTexture, const std::string g
 	gameObject->setModel(modelId);
 
 	assets.gameObject(objectManager.currentScene).add(std::move(gameObject));
+
+	auto skyboxSetLayout = DescriptorSetLayout::Builder(device)
+        .addBinding(0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT)
+        .build();
+
+	skyboxDescriptorSet.resize(Swap_chain::MAX_FRAMES_IN_FLIGHT);
+	for (int i = 0; i < skyboxDescriptorSet.size(); i++)
+	{
+		auto* texture = assets.textures().get(resultTexture);
+		auto texturesInfo = texture->getImageInfo();
+
+		DescriptorWriter(*skyboxSetLayout, *objectManager.getPool())
+			.writeImage(0, &texturesInfo)
+			.build(skyboxDescriptorSet[i]);
+	}
 }
 
 void Renderer::renderFrame(FrameInfo& frameInfo, ObjectManager& objectManager)
@@ -258,6 +274,7 @@ void Renderer::renderFrame(FrameInfo& frameInfo, ObjectManager& objectManager)
 	frameInfo.shadowDescriptorSet = shadowDescriptorSet;
 	frameInfo.terrainDescriptorSet = terrainDescriptorSet;
 	frameInfo.postProDescriptorSet = postProDescriptorSet;
+	frameInfo.skyboxDescriptorSet = skyboxDescriptorSet;
 
 	if (aquireNextImage(objectManager))
 	{
@@ -348,14 +365,38 @@ TextureManager::TextureID Renderer::renderHdriToCubeTexture(std::shared_ptr<Rend
 
 	}
 
-	device.transitionImageLayout(
-		assets.textures().get(skyboxSwapChain.getTextureColor())->image(),
-		VK_FORMAT_R8G8B8A8_SRGB,
-		VK_IMAGE_LAYOUT_UNDEFINED,
-		VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-		1,
-		6
-	);
+	VkImage image = assets.textures().get(skyboxSwapChain.getTextureColor())->image();
+	uint32_t mipLevels = skyboxSwapChain.getMipLevels();
+
+	if (auto commandBuffer = device.beginSingleTimeCommands()) {
+        VkImageMemoryBarrier barrier{};
+        barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
+        barrier.image = image;
+        barrier.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+        barrier.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+        barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+        barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+        barrier.srcAccessMask = 0;
+        barrier.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+        barrier.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+        barrier.subresourceRange.baseMipLevel = 1;
+        barrier.subresourceRange.levelCount = mipLevels - 1;
+        barrier.subresourceRange.baseArrayLayer = 0;
+        barrier.subresourceRange.layerCount = 6;
+
+        vkCmdPipelineBarrier(
+                commandBuffer,
+                VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                0,
+                0, nullptr,
+                0, nullptr,
+                1, &barrier
+        );
+
+        TextureUploader::generateMipmaps(commandBuffer, image, skyboxSwapChain.width(), skyboxSwapChain.height(), mipLevels, 6);
+
+        device.endSingleTimeCommands(commandBuffer);
+	}
 
 	return skyboxSwapChain.getTextureColor();
 }

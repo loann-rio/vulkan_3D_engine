@@ -16,8 +16,9 @@ layout(location = 7) in mat4 instanceTransform;
 layout(location = 0) out vec3 fragColor;
 layout(location = 1) out vec3 fragPosWorld;
 layout(location = 2) out vec3 fragNormalWorld;
-layout(location = 3) out vec2 texCoord;
-layout(location = 4) out vec4 fragPosShadow[MAX_NUM_SPOT_LIGHT];
+layout(location = 3) out vec2 texCoord0;
+layout(location = 4) out vec2 texCoord1;
+layout(location = 5) out vec4 fragPosShadow[MAX_NUM_SPOT_LIGHT];
 
 struct PointLight {
 	vec4 position;
@@ -31,18 +32,6 @@ struct SpotLight {
 	mat4 lightMatrix;
 };
 
-struct ObjectData {
-    mat4 model;
-};
-
-layout(push_constant) uniform Push {
-        uint matrixIndex;
-        uint materialIndex;
-        uint nodeIndex;
-        uint jointOffset;
-        uint jointCount;
-} push;
-			
 layout(set = 0, binding = 0) uniform GlobalUbo {
 	mat4 projection;
 	mat4 view;
@@ -57,6 +46,18 @@ layout(set = 0, binding = 0) uniform GlobalUbo {
 	PointLight pointLight[10]; 
 } ubo;
 
+struct ObjectData {
+    mat4 model;
+};
+
+layout(push_constant) uniform Push {
+        uint matrixIndex;
+        uint materialIndex;
+        uint nodeIndex;
+        uint jointOffset;
+        uint jointCount;
+} push;
+
 
 layout(std430, set = 0, binding = 1) readonly buffer Objects { ObjectData objects[]; };
 
@@ -65,7 +66,7 @@ layout(set = 1, binding = 0) uniform SpotLightUbo {
 	int numLights;
 } spotLightUbo;
 
-layout(std430, set = 3, binding = 0) readonly buffer Pose {
+layout(std430, set = 4, binding = 0) readonly buffer Pose {
         mat4 m[];
 } pose;
 
@@ -79,18 +80,19 @@ mat4 localMatrix() {
 }
 
 void main() {
-	mat4 model = objects[push.matrixIndex].model * instanceTransform;
+    mat4 model = objects[push.matrixIndex].model * instanceTransform;
 
     mat4 world = model * localMatrix();
     vec4 positionWorld = world * vec4(position, 1.0);
 
     for (uint indexSpotLight = 0; indexSpotLight < spotLightUbo.numLights && indexSpotLight < MAX_NUM_SPOT_LIGHT; ++indexSpotLight) {
-            fragPosShadow[indexSpotLight] = spotLightUbo.spotLight[indexSpotLight].lightMatrix * positionWorld;
+        fragPosShadow[indexSpotLight] = spotLightUbo.spotLight[indexSpotLight].lightMatrix * positionWorld;
     }
 
     gl_Position = ubo.projection * ubo.view * positionWorld;
     fragNormalWorld = normalize(transpose(inverse(mat3(world))) * normal);
     fragPosWorld = positionWorld.xyz;
     fragColor = color;
-    texCoord = uv0;
+    texCoord0 = uv0;
+    texCoord1 = uv1;
 }

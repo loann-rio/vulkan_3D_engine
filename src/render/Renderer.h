@@ -80,7 +80,7 @@ private:
 	std::unique_ptr<Swap_chain> swapChain;
 	FrameRenderer frameRenderer{ device, swapChain.get()};;
 
-	SingleSwapChain skyboxSwapChain{ device, assets, {2000, 2000} };
+	SingleSwapChain skyboxSwapChain{ device, assets, {1024, 1024} };
 
 	std::unique_ptr<BasicUI> imgui;
 
@@ -109,4 +109,5 @@ private:
 	std::vector<VkDescriptorSet> shadowDescriptorSet;
 	std::vector<VkDescriptorSet> postProDescriptorSet;
 	std::vector<VkDescriptorSet> terrainDescriptorSet;
+	std::vector<VkDescriptorSet> skyboxDescriptorSet;
 };

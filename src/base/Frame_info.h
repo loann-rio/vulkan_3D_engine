@@ -65,5 +65,5 @@ struct FrameInfo {
 	std::vector<VkDescriptorSet> shadowDescriptorSet;
 	std::vector<VkDescriptorSet> terrainDescriptorSet;
 	std::vector<VkDescriptorSet> postProDescriptorSet;
-
+	std::vector<VkDescriptorSet> skyboxDescriptorSet;
 };
