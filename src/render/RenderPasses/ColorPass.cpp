@@ -32,6 +32,7 @@ void ColorPass::createRenderSystems()
         .renderPass(renderPass)
         .addSetLayout(globalSetLayout->getDescriptorSetLayout())
         .addSetLayout(shadowSetLayout->getDescriptorSetLayout())
+        .addSetLayout(skyboxSetLayout->getDescriptorSetLayout())
         .modelFilterType(ModelType::GLTF_MODEL)
         .materialBuffer()
         .poseBuffer()
@@ -70,15 +71,18 @@ void ColorPass::recordPass(ObjectManager& objectManager, FrameInfo& frameInfo, V
         frameInfo.mainCameraFrustrumPlanes
     );
 
-    gltfRenderSystem->renderGameObjects(
-        commandBuffer,
-        frameInfo,
-        {
-            frameInfo.globalDescriptorSet[frameInfo.frameIndex],
-            frameInfo.shadowDescriptorSet[frameInfo.frameIndex]
-        },
-        frameInfo.mainCameraFrustrumPlanes
-    );
+    if (frameInfo.skyboxDescriptorSet.size()) {
+        gltfRenderSystem->renderGameObjects(
+            commandBuffer,
+            frameInfo,
+            {
+                frameInfo.globalDescriptorSet[frameInfo.frameIndex],
+                frameInfo.shadowDescriptorSet[frameInfo.frameIndex],
+                frameInfo.skyboxDescriptorSet[frameInfo.frameIndex]
+            },
+            frameInfo.mainCameraFrustrumPlanes
+        );
+    }
 
     skyboxRenderSystem->renderGameObjects(
         commandBuffer,

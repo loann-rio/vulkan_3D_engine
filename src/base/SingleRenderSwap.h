@@ -37,6 +37,8 @@ public:
 	uint32_t width() const { return textureExtent.width; }
 	uint32_t height() const { return textureExtent.height; }
 
+	uint32_t getMipLevels() const { return mipLevels; }
+
 	VkFormat findDepthFormat();
 
 	VkDescriptorImageInfo getDepthImageInfo() { return depthDescriptorImageInfo; }
@@ -55,6 +57,8 @@ private:
 	bool isCubeMap = true;
 	bool hasDepth = false;
 	bool isHdr = true;
+
+	uint32_t mipLevels = 1;
 
 	VkFormat swapChainDepthFormat;
 		

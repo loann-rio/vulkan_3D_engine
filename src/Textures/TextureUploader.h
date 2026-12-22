@@ -31,6 +31,17 @@ public:
         const DecodedImage& imageData
     );
 
+    /// <summary>
+    /// Generates mipmaps for a Vulkan image by recording a single-time command buffer that blits from higher-resolution mip levels to lower ones and transitions image layouts as required
+    /// </summary>
+    static void generateMipmaps(
+        VkCommandBuffer& cmd,
+        VkImage image, 
+        int texWidth, int texHeight, 
+        uint32_t mipLevels, uint32_t layers
+    );
+
+
 private:
     static constexpr uint32_t CUBEMAP_FACE_COUNT = 6;
    
@@ -72,15 +83,4 @@ private:
         Device& device, 
         uint32_t mipLevels
     );
-
-    /// <summary>
-    /// Generates mipmaps for a Vulkan image by recording a single-time command buffer that blits from higher-resolution mip levels to lower ones and transitions image layouts as required
-    /// </summary>
-    static void generateMipmaps(
-        VkCommandBuffer& cmd,
-        VkImage image, 
-        int texWidth, int texHeight, 
-        uint32_t mipLevels, uint32_t layers
-    );
-
 };
