@@ -16,7 +16,6 @@
 #include "RenderPasses/ColorPass.h"
 #include "RenderPasses/PostProPass.h"
 #include "RenderPasses/ComputePass.h"
-#include "RenderPasses/BloomPass.h"
 
 #include "RenderSystem.h"
 #include "FrameRenderer.h"
@@ -91,8 +90,6 @@ private:
 	std::unique_ptr<PassTarget> depthFrameTarget;
 	std::unique_ptr<PassTarget> colorFrameTarget;
 	std::unique_ptr<PassTarget> postPFrameTarget;
-	std::unique_ptr<PassTarget> bloomHorizontalFrameTarget;
-	std::unique_ptr<PassTarget> bloomVerticalFrameTarget;
 
 	// fps
 	float gpuTime = 0.0f;
@@ -103,7 +100,6 @@ private:
 	std::unique_ptr<ColorPass> colorPass;
 	std::unique_ptr<PostProPass> postPass;
 	std::unique_ptr<ComputePass> computePass;
-	std::unique_ptr<BloomPass> bloomPass;
 
 	// render systems
 	std::shared_ptr<RenderSystem> skyboxCreationRenderSystem;
@@ -111,9 +107,6 @@ private:
 	// global descriptor sets
 	std::vector<VkDescriptorSet> globalDescriptorSet;
 	std::vector<VkDescriptorSet> shadowDescriptorSet;
-	std::vector<VkDescriptorSet> bloomHorizontalDescriptorSet;
-	std::vector<VkDescriptorSet> bloomVerticalDescriptorSet;
-	std::vector<VkDescriptorSet> firstBloomDescriptorSet;
 	std::vector<VkDescriptorSet> postProDescriptorSet;
 	std::vector<VkDescriptorSet> terrainDescriptorSet;
 	std::vector<VkDescriptorSet> skyboxDescriptorSet;

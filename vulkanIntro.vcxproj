@@ -214,7 +214,6 @@ comdlg32.lib;ktx.lib</AdditionalDependencies>
     <ClCompile Include="src\render\Camera.cpp" />
     <ClCompile Include="src\render\ComputeSystem.cpp" />
     <ClCompile Include="src\render\FrameRenderer.cpp" />
-    <ClCompile Include="src\render\RenderPasses\BloomPass.cpp" />
     <ClCompile Include="src\render\RenderPasses\ComputePass.cpp" />
     <ClCompile Include="src\render\RenderSystem.cpp" />
     <ClCompile Include="src\render\PassTarget.cpp" />
@@ -288,7 +287,6 @@ comdlg32.lib;ktx.lib</AdditionalDependencies>
     <ClInclude Include="src\render\Camera.h" />
     <ClInclude Include="src\render\ComputeSystem.h" />
     <ClInclude Include="src\render\FrameRenderer.h" />
-    <ClInclude Include="src\render\RenderPasses\BloomPass.h" />
     <ClInclude Include="src\render\RenderPasses\ComputePass.h" />
     <ClInclude Include="src\render\RenderSystem.h" />
     <ClInclude Include="src\render\GlobalRenderSystemBuilder.h" />

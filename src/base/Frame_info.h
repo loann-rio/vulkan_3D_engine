@@ -60,13 +60,10 @@ struct FrameInfo {
 	std::vector<std::array<FrustumPlane, 6>> listFrustrumPlanes;
 	std::array<FrustumPlane, 6> mainCameraFrustrumPlanes;
 	float gpuFrameRate;
-	int bloomDepthIndex;
+
 	std::vector<VkDescriptorSet> globalDescriptorSet;
 	std::vector<VkDescriptorSet> shadowDescriptorSet;
 	std::vector<VkDescriptorSet> terrainDescriptorSet;
 	std::vector<VkDescriptorSet> postProDescriptorSet;
-	std::vector<VkDescriptorSet> firstBloomDescriptorSet;
-	std::vector<VkDescriptorSet> bloomHorizontalDescriptorSet;
-	std::vector<VkDescriptorSet> bloomVerticalDescriptorSet;
 	std::vector<VkDescriptorSet> skyboxDescriptorSet;
 };
