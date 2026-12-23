@@ -225,9 +225,16 @@
     <ClCompile Include="src\Scene\SceneSaver.cpp">
       <Filter>Scene</Filter>
     </ClCompile>
-    <ClCompile Include="src\base\Input.cpp" />
-    <ClCompile Include="src\GameObjectClassAssets\mainCameraBehavior.cpp" />
-    <ClCompile Include="src\GameObjectClassAssets\PlayerBehavior.cpp" />
+    <ClCompile Include="src\GameObjectClassAssets\mainCameraBehavior.cpp">
+      <Filter>GameObjectClassAssets</Filter>
+    </ClCompile>
+    <ClCompile Include="src\GameObjectClassAssets\PlayerBehavior.cpp">
+      <Filter>GameObjectClassAssets</Filter>
+    </ClCompile>
+    <ClCompile Include="src\base\Input.cpp">
+      <Filter>base</Filter>
+    </ClCompile>
+    <ClCompile Include="src\render\RenderPasses\BloomPass.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="tiny_gltf.h">
@@ -450,6 +457,9 @@
     </ClInclude>
     <ClInclude Include="src\GameObjectClassAssets\PlayerBehavior.h">
       <Filter>GameObjectClassAssets</Filter>
+    </ClInclude>
+    <ClInclude Include="src\render\RenderPasses\BloomPass.h">
+      <Filter>render\RenderPasses</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

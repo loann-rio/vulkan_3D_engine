@@ -54,6 +54,7 @@ public:
     GlobalRenderSystemBuilder& descriptorBindings(std::vector<DescriptorSetObject> descriptorBindings) { config.descriptorBindings = descriptorBindings; return *this; }
     GlobalRenderSystemBuilder& pushStage(VkShaderStageFlags pushStage) { config.pushStage = pushStage; return *this; }
     GlobalRenderSystemBuilder& poseBuffer() { config.poseBuffer = true; return *this; }
+    GlobalRenderSystemBuilder& emissive() { config.hasEmissive = true; return *this; }
 
     template<class Vertex>
     std::unique_ptr<RenderSystem> build()

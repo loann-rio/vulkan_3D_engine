@@ -60,6 +60,7 @@ RenderSystem::RenderSystem(Device& device, AssetManager& assets, RenderSystemCon
 	modelDescriptorSetIndex{ config.modelDescriptorSetIndex },
 	customPushStage{ config.pushStage != 0 },
 	usePoseBuffer{ config.poseBuffer },
+	hasEmissive{ config.hasEmissive },
 	pushStage{ static_cast<VkShaderStageFlagBits>(config.pushStage) }
 {
 	// Build descriptor set layouts for model descriptorBindings and append to the global layouts
@@ -213,6 +214,22 @@ void RenderSystem::createPipeline(VkRenderPass renderPass, const std::string& ve
 		pipelineConfig.depthStencilInfo.depthTestEnable = VK_FALSE;
 		pipelineConfig.depthStencilInfo.depthWriteEnable = VK_FALSE;
 		pipelineConfig.rasterizationInfo.cullMode = VK_CULL_MODE_NONE;
+	}
+	
+	std::array<VkPipelineColorBlendAttachmentState, 2> colorBlendAttachment{};
+	colorBlendAttachment[0].colorWriteMask =
+		VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT |
+		VK_COLOR_COMPONENT_A_BIT;
+	colorBlendAttachment[0].blendEnable = VK_FALSE;
+
+	colorBlendAttachment[1].colorWriteMask =
+		VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT |
+		VK_COLOR_COMPONENT_A_BIT;
+	colorBlendAttachment[1].blendEnable = VK_FALSE;
+	
+	if (hasEmissive) {
+		pipelineConfig.colorBlendInfo.attachmentCount = 2;
+		pipelineConfig.colorBlendInfo.pAttachments = colorBlendAttachment.data();
 	}
 
 	// create the pipeline

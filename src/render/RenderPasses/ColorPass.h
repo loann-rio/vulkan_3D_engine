@@ -4,8 +4,12 @@
 #include "../../base/Swap_chain.h"
 #include "../../objects/BasicUI.h"
 #include "../RenderSystem.h"
+#include "../../objects/objectManager.h"
+#include "../../base/Frame_info.h"
 
 #include <vulkan/vulkan_core.h>
+#include <memory>
+
 
 
 class Device;

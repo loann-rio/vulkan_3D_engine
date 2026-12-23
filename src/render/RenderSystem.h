@@ -74,6 +74,7 @@ struct RenderSystemConfig
 	bool instanced = true;
 	bool materialBuffer = false;
 	bool poseBuffer = false;
+	bool hasEmissive = false;
 };
 
 class RenderSystem
@@ -188,6 +189,7 @@ private:
 	const bool hasInstanceBinding = false;
 	const bool useMaterialBuffer = false;
 	const bool usePoseBuffer = false;
+	const bool hasEmissive = false;
 
 	std::unique_ptr<Buffer> dummyInstanceBuffer = nullptr;
 
