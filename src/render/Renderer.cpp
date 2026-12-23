@@ -81,7 +81,8 @@ void Renderer::createTextureTarget()
 		true,
 		true,
 		Swap_chain::MAX_FRAMES_IN_FLIGHT,
-		false
+		false,
+		VK_FORMAT_R16G16B16A16_SFLOAT
 	);	
 
 	// bloom targets
@@ -89,7 +90,7 @@ void Renderer::createTextureTarget()
 		device,
 		*swapChain.get(),
 		assets,
-		VkExtent2D{extent.width / 2u, extent.height / 2u},
+		VkExtent2D{std::max(1u, extent.width / 4u), std::max(1u, extent.height / 4u)},
 		false,
 		true,
 		false,
@@ -102,7 +103,7 @@ void Renderer::createTextureTarget()
 		device,
 		*swapChain.get(),
 		assets,
-		VkExtent2D{extent.width / 2u, extent.height / 2u},
+		VkExtent2D{std::max(1u, extent.width / 4u), std::max(1u, extent.height / 4u)},
 		false,
 		true,
 		false,
@@ -183,7 +184,7 @@ void Renderer::initUi()
 		postPass->getRenderPass()
 	);
 
-	postPass->setUi(imgui.get()); // imgui need to have depth test enable -> not usable in post pro
+	postPass->setUi(imgui.get());
 }
 
 void Renderer::updateModelPositionBuffer(std::vector<GameObjectModel*>& listGameObjects, uint16_t frameIndex)
@@ -358,7 +359,7 @@ void Renderer::renderFrame(FrameInfo& frameInfo, ObjectManager& objectManager)
 				commandBuffer
 			);
 
-			for (uint8_t i = 0; i < 6; i++) {
+			for (uint8_t i = 0; i < 2; i++) {
 				frameInfo.bloomDepthIndex = i * 2;
 				bloomPass->recordPass(
 					objectManager,
@@ -714,7 +715,7 @@ void Renderer::recreateSwapChain(ObjectManager& objectManager)
 		VkExtent2D extent = swapChain->getSwapChainExtent();
 
 		depthFrameTarget->resizeTargets(
-			extent, 
+			VkExtent2D{1024, 1024},
 			DepthPass::MAX_DEPTH_RENDER_COUNT * Swap_chain::MAX_FRAMES_IN_FLIGHT, 
 			swapChain->getSwapChainImageFormat(), 
 			swapChain->getSwapChainDepthFormat()
@@ -723,7 +724,7 @@ void Renderer::recreateSwapChain(ObjectManager& objectManager)
 		colorFrameTarget->resizeTargets(
 			extent,
 			Swap_chain::MAX_FRAMES_IN_FLIGHT,
-			swapChain->getSwapChainImageFormat(),
+			VK_FORMAT_R16G16B16A16_SFLOAT,
 			swapChain->getSwapChainDepthFormat()
 		);
 
@@ -735,14 +736,14 @@ void Renderer::recreateSwapChain(ObjectManager& objectManager)
 		);
 
 		bloomHorizontalFrameTarget->resizeTargets(
-			{extent.width / 2u, extent.height / 2u},
+			VkExtent2D{std::max(1u, extent.width / 4u), std::max(1u, extent.height / 4u)},
 			Swap_chain::MAX_FRAMES_IN_FLIGHT,
 			VK_FORMAT_R16G16B16A16_SFLOAT,
 			VK_FORMAT_UNDEFINED
 		);
 
 		bloomVerticalFrameTarget->resizeTargets(
-			{extent.width / 2u, extent.height / 2u},
+			VkExtent2D{std::max(1u, extent.width / 4u), std::max(1u, extent.height / 4u)},
 			Swap_chain::MAX_FRAMES_IN_FLIGHT,
 			VK_FORMAT_R16G16B16A16_SFLOAT,
 			VK_FORMAT_UNDEFINED

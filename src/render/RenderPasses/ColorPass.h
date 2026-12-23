@@ -21,7 +21,7 @@ public:
 	ColorPass(Device& device_, AssetManager& assets_, Swap_chain* swapchain)
 		: BaseRenderPass(device_, assets_) {
 		createRenderPass(
-			swapchain->getSwapChainImageFormat(),
+			VK_FORMAT_R16G16B16A16_SFLOAT,
 			swapchain->getSwapChainDepthFormat()
 		);
 

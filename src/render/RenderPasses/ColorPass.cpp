@@ -165,6 +165,16 @@ void ColorPass::createRenderPass(VkFormat imageFormat, VkFormat depthFormat)
     dependency.srcAccessMask = 0;
     dependency.srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT;
 
+    VkSubpassDependency outgoingDependency = {};
+    outgoingDependency.srcSubpass = 0;
+    outgoingDependency.dstSubpass = VK_SUBPASS_EXTERNAL;
+    outgoingDependency.srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+    outgoingDependency.dstStageMask = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
+    outgoingDependency.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+    outgoingDependency.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+
+    std::array<VkSubpassDependency, 2> dependencies = { dependency, outgoingDependency };
+
     std::array<VkAttachmentDescription, 3> attachments = { colorAttachment, emissiveAttachment, depthAttachment };
     VkRenderPassCreateInfo renderPassInfo = {};
 
@@ -173,8 +183,8 @@ void ColorPass::createRenderPass(VkFormat imageFormat, VkFormat depthFormat)
     renderPassInfo.pAttachments = attachments.data();
     renderPassInfo.subpassCount = 1;
     renderPassInfo.pSubpasses = &subpass;
-    renderPassInfo.dependencyCount = 1;
-    renderPassInfo.pDependencies = &dependency;
+    renderPassInfo.dependencyCount = static_cast<uint32_t>(dependencies.size());
+    renderPassInfo.pDependencies = dependencies.data();
 
     if (vkCreateRenderPass(device.device(), &renderPassInfo, nullptr, &renderPass) != VK_SUCCESS) {
         throw std::runtime_error("failed to create render pass!");

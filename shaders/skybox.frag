@@ -10,7 +10,6 @@ void main() {
 
     const float exposure = 0.5;
     color *= exposure;
-    color = clamp((color * (2.51 * color + 0.03)) / (color * (2.43 * color + 0.59) + 0.14), 0.0, 1.0);
 
     outColor = vec4(color, 1.0);
     outEmissive = vec4(0.0, 0.0, 0.0, 1.0);
