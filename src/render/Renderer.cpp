@@ -714,13 +714,6 @@ void Renderer::recreateSwapChain(ObjectManager& objectManager)
 	if (depthFrameTarget) {
 		VkExtent2D extent = swapChain->getSwapChainExtent();
 
-		depthFrameTarget->resizeTargets(
-			VkExtent2D{1024, 1024},
-			DepthPass::MAX_DEPTH_RENDER_COUNT * Swap_chain::MAX_FRAMES_IN_FLIGHT, 
-			swapChain->getSwapChainImageFormat(), 
-			swapChain->getSwapChainDepthFormat()
-		);
-
 		colorFrameTarget->resizeTargets(
 			extent,
 			Swap_chain::MAX_FRAMES_IN_FLIGHT,

@@ -435,7 +435,7 @@ void RenderSystem::renderGameObjectsDepth(VkCommandBuffer& commandBuffer, FrameI
 			)
 			continue;
 
-		auto modelAsset = assets.models().get(obj->getCurrentLODModelAsset(obj->getTransformMat(), frameInfo.cameraPos, frameInfo.viewHeight, frameInfo.fov));
+		auto modelAsset = assets.models().get(obj->getCurrentLODModelAsset(obj->getTransformMat(), frameInfo.cameraPos, frameInfo.viewHeight, frameInfo.fov, true));
 
 		if (!modelAsset || 
 			!modelAsset->hasMesh ||

@@ -55,36 +55,29 @@ layout(set = 1, binding = 0) uniform SpotLightUbo {
 } spotLightUbo;
 
 
-vec4 compute_shadow_factor(vec4 light_space_pos, uint indexSpotLight, vec3 surfaceNormal)
+float compute_shadow_factor(vec4 light_space_pos, uint indexSpotLight, vec3 surfaceNormal)
 {
     vec3 shadowUV = light_space_pos.xyz / light_space_pos.w;
 
-	if (((shadowUV.x * shadowUV.x) + (shadowUV.y * shadowUV.y)) > 1.0) return vec4(0.0);
+	if (dot(shadowUV.xy, shadowUV.xy) > 1.0) return 0.0;
 
-	vec3 directionToLight = spotLightUbo.spotLight[indexSpotLight].position.xyz - fragPositionWorld;
-	//float attenuation = 1.0 / dot(directionToLight, directionToLight);
-	directionToLight = normalize(directionToLight);
+	vec3 directionToLight = normalize(spotLightUbo.spotLight[indexSpotLight].position.xyz - fragPositionWorld);
 	float cosAngOfIncidence = max(dot(surfaceNormal, directionToLight), 0);
 
 	float depth = shadowUV.z - max(0.0005 * (1.0 - cosAngOfIncidence), 0.00005);
     shadowUV = shadowUV * 0.5 + 0.5;  // Convert to [0,1]
 
-	float shadow = 0.0;
-    float offset = 1.0 / 1024.0;  // Shadow map resolution (adjust as needed)
+	vec2 texel = 1.0 / vec2(textureSize(shadowMap[indexSpotLight], 0));
+    float shadow = 0.0;
 
-    // Sample a 3x3 grid of shadow values
-    for (int x = -1; x <= 1; x++) {
-       for (int y = -1; y <= 1; y++) {
-           shadow += texture(shadowMap[indexSpotLight], vec3(shadowUV.xy + vec2(x, y) * offset, depth));
-       }
-    }
-    
-	if (shadow == 0) return vec4(0.0);
+	shadow += texture(shadowMap[indexSpotLight], vec3(shadowUV.xy + vec2(0.5, 0.5) * texel, depth));
+	shadow += texture(shadowMap[indexSpotLight], vec3(shadowUV.xy + vec2(0.5, -0.5) * texel, depth));
+	shadow += texture(shadowMap[indexSpotLight], vec3(shadowUV.xy + vec2(-0.5, 0.5) * texel, depth));
+	shadow += texture(shadowMap[indexSpotLight], vec3(shadowUV.xy + vec2(-0.5, -0.5) * texel, depth));
 
-	vec4 intencity = shadow * spotLightUbo.spotLight[indexSpotLight].color.w * vec4(spotLightUbo.spotLight[indexSpotLight].color.xyz, 0.0);// * attenuation;
-
-	return cosAngOfIncidence * intencity / 9 ;
+    return shadow / 4.0;
 }
+
 
 void main() {
 
@@ -108,7 +101,13 @@ void main() {
 	vec4 spotLightLight = {0.0, 0.0, 0.0 , 0.0};
 
 	for (uint indexSpotLight = 0; indexSpotLight < spotLightUbo.numLights && indexSpotLight < MAX_NUM_SPOT_LIGHT; ++indexSpotLight) {
-		spotLightLight += compute_shadow_factor(fragPosShadow[indexSpotLight], indexSpotLight, surfaceNormal);
+		SpotLight light = spotLightUbo.spotLight[indexSpotLight];
+
+		vec3 toLight = normalize(light.position.xyz - fragPositionWorld);
+		vec4 radiance = vec4(light.color.rgb * light.color.w, 0.0);
+
+		float shadow = compute_shadow_factor(fragPosShadow[indexSpotLight], indexSpotLight, surfaceNormal);
+		spotLightLight += shadow * max(dot(surfaceNormal, toLight), 0) * radiance;
 	}
 
 	outColor = vec4(texture(texSampler, fragTexCoord).rgb, 1.0);
