@@ -1,10 +1,10 @@
 #pragma once
 
-#include "../../base/Swap_chain.h"
 #include "../PassTarget.h"
 #include "../../objects/objectManager.h"
 #include "../../base/Frame_info.h"
 #include "../../objects/BasicUI.h"
+#include "../../assetManager/AssetManager.h"
 
 class BaseRenderPass
 {
@@ -55,19 +55,9 @@ public:
 	*/
 	void setTarget(PassTarget* target_) { target = target_; }
 
-	/*
-	set ui
-	*/
-	/*void setUi(
-		BasicUI* ui
-	) {};*/
-	
-
 
 protected:
 	virtual void createRenderPass(VkFormat imageFormat, VkFormat depthFormat) = 0;
-
-	//std::vector<std::unique_ptr<GlobalRenderSystem>> renderSystems;
 
 	VkRenderPass renderPass{ VK_NULL_HANDLE };
 

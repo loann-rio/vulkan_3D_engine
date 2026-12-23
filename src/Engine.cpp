@@ -8,9 +8,6 @@
 #include "objects/GameObject.h"
 #include "objects/objectManager.h"
 
-// glm
-#define GLM_FORCE_RADIANS
-#define GLM_FORCE_DEPTH_ZERO_TO_ONE
 #include <glm/glm.hpp>
 #include <glm/fwd.hpp>
 
@@ -117,20 +114,16 @@ void Engine::run()
             renderer.shadowUboBuffer[frameIndex]->flush();
         }
 
-        FrameInfo frameInfo{
-            frameIndex,
-            0,
-            frameTime,
-            spotLightUbo.numLights,
-            camera->transform.translation,
-            (float)window.getExtent().height,
-            camera->getFov(),
-            assetManager.gameObject().getByType<GameObjectModel>(),
-            std::vector<ComputeObject*>{},
-            frustrumPlanesList,
-            camera->getFrustumPlanes(),
-
-        };
+        FrameInfo frameInfo{};
+        frameInfo.frameIndex = frameIndex;
+        frameInfo.frameTime = frameTime;
+        frameInfo.spotLightCount = spotLightUbo.numLights;
+        frameInfo.cameraPos = camera->transform.translation;
+        frameInfo.viewHeight = (float)window.getExtent().height;
+        frameInfo.fov = camera->getFov();
+        frameInfo.listGameObjects = assetManager.gameObject().getByType<GameObjectModel>();
+        frameInfo.listFrustrumPlanes = frustrumPlanesList;
+        frameInfo.mainCameraFrustrumPlanes = camera->getFrustumPlanes();
 
         renderer.renderFrame(frameInfo, objectManager);
 	}

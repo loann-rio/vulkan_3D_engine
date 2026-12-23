@@ -27,6 +27,10 @@ public:
 		VkCommandBuffer& commandBuffer
 	) override;
 
+	void setUi(BasicUI* ui) {
+		imgui = ui;
+	}
+
 private:
 	void createRenderSystems();
 
@@ -46,4 +50,5 @@ private:
 	) override;
 
 	std::shared_ptr<RenderSystem> postProcessingRenderSystem;
+	BasicUI* imgui;
 };

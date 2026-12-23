@@ -11,6 +11,7 @@ layout( location = 4 ) in vec2 fragTexCoord1;
 layout( location = 5 ) in vec4 fragPosShadow[MAX_NUM_SPOT_LIGHT]; 
 
 layout( location = 0 ) out vec4 outColor;
+layout( location = 1 ) out vec4 outEmissive;
 
 struct ShaderMaterial {
 	vec4 baseColorFactor;
@@ -348,9 +349,9 @@ void main() {
 
 	const float exposure = 1.0;
 	color *= exposure;
-	color = clamp((color * (2.51 * color + 0.03)) / (color * (2.43 * color + 0.59) + 0.14), 0.0, 1.0);
 
 	outColor = vec4(color, baseColor.a);
+	outEmissive = vec4(emissive, 1.0);
 
 	// apply points light
 	// for (int i = 0; i < ubo.numLights; i++) 

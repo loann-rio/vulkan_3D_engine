@@ -27,6 +27,7 @@
 #include "RenderPasses/ComputePass.h"
 #include "PassTarget.h"
 #include "GlobalRenderSystemBuilder.h"
+#include "RenderPasses/BloomPass.h"
 
 
 
@@ -55,6 +56,8 @@ Renderer::~Renderer()
 
 void Renderer::createTextureTarget()
 {
+	VkExtent2D extent = swapChain->getSwapChainExtent();
+
 	// shadow
 	depthFrameTarget = std::make_unique<PassTarget>(
 		device,
@@ -63,6 +66,7 @@ void Renderer::createTextureTarget()
 		VkExtent2D{1024, 1024},	
 		true,  /*depth*/
 		false, /*color*/
+		false, /*emissive*/
 		DepthPass::MAX_DEPTH_RENDER_COUNT * Swap_chain::MAX_FRAMES_IN_FLIGHT,
 		false
 	);
@@ -72,21 +76,50 @@ void Renderer::createTextureTarget()
 		device,
 		*swapChain.get(),
 		assets,
-		swapChain->getSwapChainExtent(),
+		extent,
+		true,
 		true,
 		true,
 		Swap_chain::MAX_FRAMES_IN_FLIGHT,
-		false
+		false,
+		VK_FORMAT_R16G16B16A16_SFLOAT
 	);	
+
+	// bloom targets
+	bloomVerticalFrameTarget = std::make_unique<PassTarget>(
+		device,
+		*swapChain.get(),
+		assets,
+		VkExtent2D{std::max(1u, extent.width / 4u), std::max(1u, extent.height / 4u)},
+		false,
+		true,
+		false,
+		Swap_chain::MAX_FRAMES_IN_FLIGHT,
+		false,
+		VK_FORMAT_R16G16B16A16_SFLOAT
+	);
+
+	bloomHorizontalFrameTarget = std::make_unique<PassTarget>(
+		device,
+		*swapChain.get(),
+		assets,
+		VkExtent2D{std::max(1u, extent.width / 4u), std::max(1u, extent.height / 4u)},
+		false,
+		true,
+		false,
+		Swap_chain::MAX_FRAMES_IN_FLIGHT,
+		false,
+		VK_FORMAT_R16G16B16A16_SFLOAT);
 
 	// post process
 	postPFrameTarget = std::make_unique<PassTarget>(
 		device,
 		*swapChain.get(),
 		assets,
-		swapChain->getSwapChainExtent(),
+		extent,
 		false,
 		true,
+		false,
 		swapChain->imageCount(),
 		true
 	);
@@ -94,10 +127,14 @@ void Renderer::createTextureTarget()
 	depthFrameTarget->createLocalFramebuffers(depthPass->getRenderPass());
 	colorFrameTarget->createLocalFramebuffers(colorPass->getRenderPass());
 	postPFrameTarget->createLocalFramebuffers(postPass->getRenderPass());
+	bloomHorizontalFrameTarget->createLocalFramebuffers(bloomPass->getRenderPass());
+	bloomVerticalFrameTarget->createLocalFramebuffers(bloomPass->getRenderPass());
 
 	depthPass->setTarget(depthFrameTarget.get());
 	colorPass->setTarget(colorFrameTarget.get());
 	postPass->setTarget(postPFrameTarget.get());
+	bloomPass->setTarget(bloomHorizontalFrameTarget.get());
+	bloomPass->secondTarget = bloomVerticalFrameTarget.get();
 
 	swapChain->createFramebuffers(
 		assets,
@@ -115,6 +152,12 @@ void Renderer::createPasses()
 	);
 
 	colorPass = std::make_unique<ColorPass>(
+		device,
+		assets,
+		swapChain.get()
+	);
+
+	bloomPass = std::make_unique<BloomPass>(
 		device,
 		assets,
 		swapChain.get()
@@ -138,10 +181,10 @@ void Renderer::initUi()
 		device,
 		assets,
 		window.getGLFWwindow(),
-		colorPass->getRenderPass()
+		postPass->getRenderPass()
 	);
 
-	colorPass->setUi(imgui.get()); // imgui need to have depth test enable -> not usable in post pro
+	postPass->setUi(imgui.get());
 }
 
 void Renderer::updateModelPositionBuffer(std::vector<GameObjectModel*>& listGameObjects, uint16_t frameIndex)
@@ -231,11 +274,9 @@ void Renderer::generateSkybox(const std::string pathTexture, const std::string g
 	gameObject->setModelType(ModelType::OBJ_MODEL);
 	gameObject->setModelSubType(ModelSubType::SKYBOX);
 
-	gameObject->texturePath = gameObject->texturePath;
+	gameObject->texturePath = pathTexture;
 	gameObject->saveable = false;
 	gameObject->show = true;
-
-	GameObject::id_t id = gameObject->getId();
 
 	ModelBuilder modelBuilder(device, assets);
 	ModelManager::ModelID modelId = assets
@@ -273,6 +314,9 @@ void Renderer::renderFrame(FrameInfo& frameInfo, ObjectManager& objectManager)
 	frameInfo.globalDescriptorSet = globalDescriptorSet;
 	frameInfo.shadowDescriptorSet = shadowDescriptorSet;
 	frameInfo.terrainDescriptorSet = terrainDescriptorSet;
+	frameInfo.bloomHorizontalDescriptorSet = bloomHorizontalDescriptorSet;
+	frameInfo.bloomVerticalDescriptorSet = bloomVerticalDescriptorSet;
+	frameInfo.firstBloomDescriptorSet = firstBloomDescriptorSet;
 	frameInfo.postProDescriptorSet = postProDescriptorSet;
 	frameInfo.skyboxDescriptorSet = skyboxDescriptorSet;
 
@@ -314,6 +358,22 @@ void Renderer::renderFrame(FrameInfo& frameInfo, ObjectManager& objectManager)
 				frameInfo,
 				commandBuffer
 			);
+
+			for (uint8_t i = 0; i < 2; i++) {
+				frameInfo.bloomDepthIndex = i * 2;
+				bloomPass->recordPass(
+					objectManager,
+					frameInfo,
+					commandBuffer
+				);
+				
+				frameInfo.bloomDepthIndex = i * 2 + 1;
+				bloomPass->recordPass(
+					objectManager,
+					frameInfo,
+					commandBuffer
+				);
+			}
 
 			postPass->recordPass(
 				objectManager,
@@ -357,7 +417,11 @@ TextureManager::TextureID Renderer::renderHdriToCubeTexture(std::shared_ptr<Rend
 		if (auto commandBuffer = device.beginSingleTimeCommands()) {
 			beginSingleTimeRender(commandBuffer, face);
 
-			renderSystem->renderFullScreen(commandBuffer, { descriptorSet }, captureViews[face], captureProj);
+			CubeMapPushConstantData push{};
+			push.view = captureViews[face];
+			push.proj = captureProj;
+
+			renderSystem->renderFullScreen(commandBuffer, { descriptorSet }, &push, sizeof(CubeMapPushConstantData));
 
 			vkCmdEndRenderPass(commandBuffer);
 			device.endSingleTimeCommands(commandBuffer);
@@ -554,16 +618,51 @@ void Renderer::createBuffers(ObjectManager& objectManager)
 			.build(shadowDescriptorSet[i]);
 	}
 
-	auto postSetLayout = DescriptorSetLayout::Builder(device)
+	auto bloomSetLayout = DescriptorSetLayout::Builder(device)
 		.addBinding(0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT)
 		.build();
 
+	firstBloomDescriptorSet.resize(Swap_chain::MAX_FRAMES_IN_FLIGHT);
+	for (int i = 0; i < firstBloomDescriptorSet.size(); i++) {
+		auto emissiveInfo = colorFrameTarget->getEmissiveImageInfo(i);
+
+		DescriptorWriter(*bloomSetLayout, *objectManager.getPool())
+			.writeImage(0, &emissiveInfo)
+			.build(firstBloomDescriptorSet[i]);
+	}
+
+	bloomVerticalDescriptorSet.resize(Swap_chain::MAX_FRAMES_IN_FLIGHT);
+	for (int i = 0; i < bloomVerticalDescriptorSet.size(); i++) {
+		auto emissiveInfo = bloomVerticalFrameTarget->getColorImageInfo(i);
+
+		DescriptorWriter(*bloomSetLayout, *objectManager.getPool())
+			.writeImage(0, &emissiveInfo)
+			.build(bloomVerticalDescriptorSet[i]);
+	}
+
+	bloomHorizontalDescriptorSet.resize(Swap_chain::MAX_FRAMES_IN_FLIGHT);
+	for (int i = 0; i < bloomHorizontalDescriptorSet.size(); i++) {
+		auto emissiveInfo = bloomHorizontalFrameTarget->getColorImageInfo(i);
+
+		DescriptorWriter(*bloomSetLayout, *objectManager.getPool())
+			.writeImage(0, &emissiveInfo)
+			.build(bloomHorizontalDescriptorSet[i]);
+	}
+
+	auto postSetLayout = DescriptorSetLayout::Builder(device)
+		.addBinding(0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT)
+		.addBinding(1, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT)
+		.build();
 
 	postProDescriptorSet.resize(Swap_chain::MAX_FRAMES_IN_FLIGHT);
 	for (int i = 0; i < postProDescriptorSet.size(); i++) {
-		auto imageInfo = colorFrameTarget->getColorImageInfo(i);
+
+		auto colorInfo = colorFrameTarget->getColorImageInfo(i);
+		auto emissiveInfo = bloomVerticalFrameTarget->getColorImageInfo(i);
+
 		DescriptorWriter(*postSetLayout, *objectManager.getPool())
-			.writeImage(0, &imageInfo)
+			.writeImage(0, &colorInfo)
+			.writeImage(1, &emissiveInfo)
 			.build(postProDescriptorSet[i]);
 	}
 
@@ -579,6 +678,7 @@ void Renderer::createBuffers(ObjectManager& objectManager)
 		.modelFilterType(ModelType::OBJ_MODEL)
 		.fullscreen()
 		.pushStage(static_cast<VkShaderStageFlagBits>(VK_SHADER_STAGE_FRAGMENT_BIT))
+		.pushSize(sizeof(CubeMapPushConstantData))
 		.build<ObjVertexLayout>();
 }
 
@@ -612,27 +712,45 @@ void Renderer::recreateSwapChain(ObjectManager& objectManager)
 	}
 
 	if (depthFrameTarget) {
+		VkExtent2D extent = swapChain->getSwapChainExtent();
+
 		depthFrameTarget->resizeTargets(
-			depthFrameTarget->getExtent(), 
+			VkExtent2D{1024, 1024},
 			DepthPass::MAX_DEPTH_RENDER_COUNT * Swap_chain::MAX_FRAMES_IN_FLIGHT, 
 			swapChain->getSwapChainImageFormat(), 
 			swapChain->getSwapChainDepthFormat()
 		);
 
 		colorFrameTarget->resizeTargets(
-			swapChain->getSwapChainExtent(),
+			extent,
 			Swap_chain::MAX_FRAMES_IN_FLIGHT,
-			swapChain->getSwapChainImageFormat(),
+			VK_FORMAT_R16G16B16A16_SFLOAT,
 			swapChain->getSwapChainDepthFormat()
 		);
 
 		postPFrameTarget->resizeTargets(
-			swapChain->getSwapChainExtent(),
+			extent,
 			swapChain->imageCount(),
 			swapChain->getSwapChainImageFormat(),
 			swapChain->getSwapChainDepthFormat()
 		);
 
+		bloomHorizontalFrameTarget->resizeTargets(
+			VkExtent2D{std::max(1u, extent.width / 4u), std::max(1u, extent.height / 4u)},
+			Swap_chain::MAX_FRAMES_IN_FLIGHT,
+			VK_FORMAT_R16G16B16A16_SFLOAT,
+			VK_FORMAT_UNDEFINED
+		);
+
+		bloomVerticalFrameTarget->resizeTargets(
+			VkExtent2D{std::max(1u, extent.width / 4u), std::max(1u, extent.height / 4u)},
+			Swap_chain::MAX_FRAMES_IN_FLIGHT,
+			VK_FORMAT_R16G16B16A16_SFLOAT,
+			VK_FORMAT_UNDEFINED
+		);
+
+		bloomHorizontalFrameTarget->createLocalFramebuffers(bloomPass->getRenderPass());
+		bloomVerticalFrameTarget->createLocalFramebuffers(bloomPass->getRenderPass());
 		depthFrameTarget->createLocalFramebuffers(depthPass->getRenderPass());
 		colorFrameTarget->createLocalFramebuffers(colorPass->getRenderPass());
 		postPFrameTarget->createLocalFramebuffers(postPass->getRenderPass());

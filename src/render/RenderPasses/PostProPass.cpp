@@ -39,9 +39,11 @@ void PostProPass::recordPass(ObjectManager& objectManager, FrameInfo& frameInfo,
             frameInfo.globalDescriptorSet[frameInfo.frameIndex],
             frameInfo.postProDescriptorSet[frameInfo.frameIndex]
         },
-        glm::mat4(),
-        glm::mat4()
+        nullptr,
+        0
     );
+
+    imgui->drawUI(commandBuffer, &objectManager, frameInfo.gpuFrameRate);
 
     endRenderPass(commandBuffer);
 }
@@ -131,6 +133,7 @@ void PostProPass::createRenderSystems()
 
     auto colorSetLayout = DescriptorSetLayout::Builder(device)
         .addBinding(0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT)
+        .addBinding(1, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, VK_SHADER_STAGE_FRAGMENT_BIT)
         .build();
 
     postProcessingRenderSystem = GlobalRenderSystemBuilder(device, assets)
@@ -141,5 +144,6 @@ void PostProPass::createRenderSystems()
         .addSetLayout(colorSetLayout->getDescriptorSetLayout())
         .modelFilterType(ModelType::OBJ_MODEL)
         .fullscreen()
+        .pushSize(0)
         .build<ObjVertexLayout>();
 }

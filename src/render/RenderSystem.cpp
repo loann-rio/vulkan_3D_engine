@@ -60,7 +60,9 @@ RenderSystem::RenderSystem(Device& device, AssetManager& assets, RenderSystemCon
 	modelDescriptorSetIndex{ config.modelDescriptorSetIndex },
 	customPushStage{ config.pushStage != 0 },
 	usePoseBuffer{ config.poseBuffer },
-	pushStage{ static_cast<VkShaderStageFlagBits>(config.pushStage) }
+	hasEmissive{ config.hasEmissive },
+	pushStage{ static_cast<VkShaderStageFlagBits>(config.pushStage) },
+	pushSize{ config.pushSize }
 {
 	// Build descriptor set layouts for model descriptorBindings and append to the global layouts
 	std::vector<std::unique_ptr<DescriptorSetLayout>> layouts;
@@ -136,16 +138,13 @@ void RenderSystem::createPipelineLayout(std::vector<VkDescriptorSetLayout> descr
 		pushConstantRange.stageFlags = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
 		pushConstantRange.size = sizeof(MaterialPushConstantData);
 	}
-	else if (isFullscreenRender) {
-		pushConstantRange.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
-		pushConstantRange.size = sizeof(CubeMapPushConstantData);
-	}
 	else {
 		pushConstantRange.stageFlags = VK_SHADER_STAGE_VERTEX_BIT;
 		pushConstantRange.size = sizeof(SimplePushConstantData);
 	}
 
 	if (customPushStage) pushConstantRange.stageFlags = pushStage;
+	if (pushSize > 0) pushConstantRange.size = pushSize;
 
 	VkDescriptorBindingFlags descriptorBindingFlags[] = {
 	0,  // For non-dynamic descriptor sets
@@ -213,6 +212,22 @@ void RenderSystem::createPipeline(VkRenderPass renderPass, const std::string& ve
 		pipelineConfig.depthStencilInfo.depthTestEnable = VK_FALSE;
 		pipelineConfig.depthStencilInfo.depthWriteEnable = VK_FALSE;
 		pipelineConfig.rasterizationInfo.cullMode = VK_CULL_MODE_NONE;
+	}
+	
+	std::array<VkPipelineColorBlendAttachmentState, 2> colorBlendAttachment{};
+	colorBlendAttachment[0].colorWriteMask =
+		VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT |
+		VK_COLOR_COMPONENT_A_BIT;
+	colorBlendAttachment[0].blendEnable = VK_FALSE;
+
+	colorBlendAttachment[1].colorWriteMask =
+		VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT |
+		VK_COLOR_COMPONENT_A_BIT;
+	colorBlendAttachment[1].blendEnable = VK_FALSE;
+	
+	if (hasEmissive) {
+		pipelineConfig.colorBlendInfo.attachmentCount = 2;
+		pipelineConfig.colorBlendInfo.pAttachments = colorBlendAttachment.data();
 	}
 
 	// create the pipeline
@@ -441,16 +456,13 @@ void RenderSystem::renderGameObjectsDepth(VkCommandBuffer& commandBuffer, FrameI
 	}
 }
 
-void RenderSystem::renderFullScreen(VkCommandBuffer& commandBuffer, std::vector<VkDescriptorSet> globalDescriptorSets, glm::mat4 view, glm::mat4 proj)
+void RenderSystem::renderFullScreen(VkCommandBuffer& commandBuffer, std::vector<VkDescriptorSet> globalDescriptorSets, void* pushData, size_t pushSize)
 {
 
 	bindGlobalSets(commandBuffer, globalDescriptorSets);
 
-	CubeMapPushConstantData push{};
-	push.view = view;
-	push.proj = proj;
-
-	vkCmdPushConstants(commandBuffer, pipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), &push);
+	if (pushSize > 0)
+		vkCmdPushConstants(commandBuffer, pipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, pushSize, pushData);
 	
 	// draw fullscreen triangle
 	vkCmdDraw(commandBuffer, 3, 1, 0, 0);

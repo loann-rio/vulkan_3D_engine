@@ -25,7 +25,10 @@ layout(set = 0, binding = 0) uniform GlobalUbo {
 } ubo;
 
 layout(set = 1, binding = 0) uniform sampler2D inputColor;
+layout(set = 1, binding = 1) uniform sampler2D inputEmissive;
 
 void main() {
-    outColor = vec4(texture(inputColor, uv).xyz, 1.0);
+    vec4 color = texture(inputEmissive, uv)+ texture(inputColor, uv);
+    color = clamp((color * (2.51 * color + 0.03)) / (color * (2.43 * color + 0.59) + 0.14), 0.0, 1.0);
+    outColor = color;
 }

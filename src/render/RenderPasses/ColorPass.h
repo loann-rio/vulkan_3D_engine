@@ -4,8 +4,12 @@
 #include "../../base/Swap_chain.h"
 #include "../../objects/BasicUI.h"
 #include "../RenderSystem.h"
+#include "../../objects/objectManager.h"
+#include "../../base/Frame_info.h"
 
 #include <vulkan/vulkan_core.h>
+#include <memory>
+
 
 
 class Device;
@@ -17,7 +21,7 @@ public:
 	ColorPass(Device& device_, AssetManager& assets_, Swap_chain* swapchain)
 		: BaseRenderPass(device_, assets_) {
 		createRenderPass(
-			swapchain->getSwapChainImageFormat(),
+			VK_FORMAT_R16G16B16A16_SFLOAT,
 			swapchain->getSwapChainDepthFormat()
 		);
 
@@ -30,9 +34,7 @@ public:
 		VkCommandBuffer& commandBuffer
 	) override;
 
-	void setUi(BasicUI* ui) {
-		imgui = ui;
-	}
+	
 
 private:
 	void createRenderSystems();
@@ -56,6 +58,4 @@ private:
 	std::shared_ptr<RenderSystem> objRenderSystem;
 	std::shared_ptr<RenderSystem> terrainRenderSystem;
 	std::shared_ptr<RenderSystem> skyboxRenderSystem;
-
-	BasicUI* imgui;
 };

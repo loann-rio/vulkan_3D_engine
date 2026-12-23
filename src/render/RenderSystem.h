@@ -67,6 +67,7 @@ struct RenderSystemConfig
 	uint16_t modelDescriptorSetIndex; 
 
 	VkShaderStageFlags pushStage = 0; 
+	size_t pushSize = 0;
 
 	bool shadow = false;
 	bool skybox = false;
@@ -74,6 +75,7 @@ struct RenderSystemConfig
 	bool instanced = true;
 	bool materialBuffer = false;
 	bool poseBuffer = false;
+	bool hasEmissive = false;
 };
 
 class RenderSystem
@@ -108,8 +110,8 @@ public:
 	void renderFullScreen(
 		VkCommandBuffer& commandBuffer, 
 		std::vector<VkDescriptorSet> globalDescriptorSets, 
-		glm::mat4 view, 
-		glm::mat4 proj
+		void* pushData, 
+		size_t pushSize
 	);
 
 private:
@@ -188,11 +190,13 @@ private:
 	const bool hasInstanceBinding = false;
 	const bool useMaterialBuffer = false;
 	const bool usePoseBuffer = false;
+	const bool hasEmissive = false;
 
 	std::unique_ptr<Buffer> dummyInstanceBuffer = nullptr;
 
 	bool customPushStage = false;
 	VkShaderStageFlagBits pushStage;
+	size_t pushSize = 0;
 
 	uint16_t modelDescriptorSetIndex; // start after global, shadow add additional descriptor set
 };
