@@ -3,6 +3,11 @@
 #include "../GlobalRenderSystemBuilder.h"
 #include "../../model/Vertex/ObjVertexData.h"
 #include "../../model/Vertex/GltfVertexData.h"
+#include <array>
+#include <cstdint>
+#include <stdexcept>
+#include "../../objects/objectManager.h"
+#include "../../base/Frame_info.h"
 //#include "DepthPass.h"
 
 void ColorPass::createRenderSystems()
@@ -36,6 +41,7 @@ void ColorPass::createRenderSystems()
         .modelFilterType(ModelType::GLTF_MODEL)
         .materialBuffer()
         .poseBuffer()
+        .emissive()
         .build<GltfVertexLayout>();
     
     objRenderSystem = GlobalRenderSystemBuilder(device, assets)
@@ -45,6 +51,7 @@ void ColorPass::createRenderSystems()
         .addSetLayout(globalSetLayout->getDescriptorSetLayout())
         .addSetLayout(shadowSetLayout->getDescriptorSetLayout())
         .modelFilterType(ModelType::OBJ_MODEL)
+        .emissive()
         .build<ObjVertexLayout>();
 
     skyboxRenderSystem = GlobalRenderSystemBuilder(device, assets)
@@ -53,6 +60,7 @@ void ColorPass::createRenderSystems()
         .renderPass(renderPass)
         .addSetLayout(globalSetLayout->getDescriptorSetLayout())
         .modelFilterType(ModelType::OBJ_MODEL)
+        .emissive()
         .skybox()
         .build<ObjVertexLayout>();
 }
@@ -92,7 +100,7 @@ void ColorPass::recordPass(ObjectManager& objectManager, FrameInfo& frameInfo, V
         }
     );
 
-    imgui->drawUI(commandBuffer, &objectManager, frameInfo.gpuFrameRate);
+    //imgui->drawUI(commandBuffer, &objectManager, frameInfo.gpuFrameRate);
 
     endRenderPass(commandBuffer);
 }
@@ -110,7 +118,7 @@ void ColorPass::createRenderPass(VkFormat imageFormat, VkFormat depthFormat)
     depthAttachment.finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
 
     VkAttachmentReference depthAttachmentRef{};
-    depthAttachmentRef.attachment = 1;
+    depthAttachmentRef.attachment = 2;
     depthAttachmentRef.layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
 
     VkAttachmentDescription colorAttachment = {};
@@ -127,10 +135,26 @@ void ColorPass::createRenderPass(VkFormat imageFormat, VkFormat depthFormat)
     colorAttachmentRef.attachment = 0;
     colorAttachmentRef.layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
 
+    VkAttachmentDescription emissiveAttachment = {};
+    emissiveAttachment.format = VK_FORMAT_R16G16B16A16_SFLOAT;
+    emissiveAttachment.samples = VK_SAMPLE_COUNT_1_BIT;
+    emissiveAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+    emissiveAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+    emissiveAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+    emissiveAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
+    emissiveAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+    emissiveAttachment.finalLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+
+    VkAttachmentReference emissiveAttachmentRef = {};
+    emissiveAttachmentRef.attachment = 1;
+    emissiveAttachmentRef.layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+
+    std::array<VkAttachmentReference, 3> attachementReference = { colorAttachmentRef, emissiveAttachmentRef };
+
     VkSubpassDescription subpass = {};
     subpass.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
-    subpass.colorAttachmentCount = 1;
-    subpass.pColorAttachments = &colorAttachmentRef;
+    subpass.colorAttachmentCount = 2;
+    subpass.pColorAttachments = attachementReference.data();
     subpass.pDepthStencilAttachment = &depthAttachmentRef;
 
     VkSubpassDependency dependency = {};
@@ -141,7 +165,7 @@ void ColorPass::createRenderPass(VkFormat imageFormat, VkFormat depthFormat)
     dependency.srcAccessMask = 0;
     dependency.srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT;
 
-    std::array<VkAttachmentDescription, 2> attachments = { colorAttachment, depthAttachment };
+    std::array<VkAttachmentDescription, 3> attachments = { colorAttachment, emissiveAttachment, depthAttachment };
     VkRenderPassCreateInfo renderPassInfo = {};
 
     renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
@@ -168,9 +192,10 @@ void ColorPass::beginRenderPass(VkCommandBuffer commandBuffer, int depthRenderIn
     renderPassInfo.renderArea.offset = { 0, 0 };
     renderPassInfo.renderArea.extent = target->getExtent();
 
-    std::array<VkClearValue, 2> clearValues{};
+    std::array<VkClearValue, 3> clearValues{};
     clearValues[0].color = { 0.23f, 0.5f, 0.92f, 1.f };
-    clearValues[1].depthStencil = { 1.0f, 0 };
+    clearValues[1].color = { 0.f, 0.f, 0.f };
+    clearValues[2].depthStencil = { 1.0f, 0 };
 
     renderPassInfo.clearValueCount = static_cast<uint32_t>(clearValues.size());
     renderPassInfo.pClearValues = clearValues.data();

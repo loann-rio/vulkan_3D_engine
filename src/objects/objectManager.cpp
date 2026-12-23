@@ -107,7 +107,7 @@ void ObjectManager::loadHardcodedObjects()
             gameObject->setModel(id);
             gameObject->transform.rotation.x = 3.141592f;
             gameObject->transform.rotation.y = 15;
-            gameObject->transform.translation = { 0, 0.2f, 8 };
+            gameObject->transform.translation = { 0, -1.7f, 8 };
             gameObject->saveable = false;
             gameObject->createPoseResources(*globalPool);
 

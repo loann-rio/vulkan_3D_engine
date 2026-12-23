@@ -1,0 +1,177 @@
+{
+    "objects": {
+        "minecraft r.-1.-1": {
+            "modelPath": "assets/model/minecraft_map_zombie/obj/r.-1.-1.obj",
+            "modelType": 1,
+            "transform": {
+                "color": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    3.1415927,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ]
+            },
+            "type": 2
+        },
+        "minecraft r.-1.0": {
+            "modelPath": "assets/model/minecraft_map_zombie/obj/r.-1.0.obj",
+            "modelType": 1,
+            "transform": {
+                "color": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    3.1415927,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ]
+            },
+            "type": 2
+        },
+        "minecraft r.0.-1": {
+            "modelPath": "assets/model/minecraft_map_zombie/obj/r.0.-1.obj",
+            "modelType": 1,
+            "transform": {
+                "color": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    3.1415927,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ]
+            },
+            "type": 2
+        },
+        "minecraft r.0.0": {
+            "modelPath": "assets/model/minecraft_map_zombie/obj/r.0.0.obj",
+            "modelType": 1,
+            "transform": {
+                "color": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    3.1415927,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translation": [
+                    0.0,
+                    0.0,
+                    0.0
+                ]
+            },
+            "type": 2
+        },
+        "mainCamera": {
+            "behavior_type": "mainCameraBehavior",
+            "aspectRatio": 1.0,
+            "farPlane": 1000.0,
+            "fov": 1.0,
+            "nearPlane": 0.1,
+            "transform": {
+                "color": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                ],
+                "rotation": [
+                    -0.413,
+                    3.1415927,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translation": [
+                    48.0,
+                    -130.0,
+                    60.0
+                ]
+            },
+            "type": 1
+        },
+        "sun": {
+            "aspectRatio": 1.0,
+            "farPlane": 400.0,
+            "fov": 1.5,
+            "nearPlane": 0.1,
+            "transform": {
+                "color": [
+                    1.0,
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "rotation": [
+                    -1.5707964,
+                    0.0,
+                    0.0
+                ],
+                "scale": [
+                    1.0,
+                    1.0,
+                    1.0
+                ],
+                "translation": [
+                    48.0,
+                    -220.0,
+                    -77.0
+                ]
+            },
+            "type": 3
+        }
+    }
+}

@@ -9,6 +9,7 @@ layout( location = 3 ) in vec2 fragTexCoord;
 layout( location = 4 ) in vec4 fragPosShadow[MAX_NUM_SPOT_LIGHT]; 
 
 layout( location = 0 ) out vec4 outColor;
+layout( location = 1 ) out vec4 outEmissive;
 
 struct PointLight {
 	vec4 position;
@@ -140,5 +141,6 @@ void main() {
 
 	// sum colors
 	outColor = ((vec4(diffuseLight, 1.0) + vec4(specularLight, 1.0) + cosAngOfIncidence * ubo.globalLightDir.w + spotLightLight) * color);
+	outEmissive = vec4(0.0, 0.0, 0.0, 1.0);
 
 }
