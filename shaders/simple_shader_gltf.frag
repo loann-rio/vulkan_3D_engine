@@ -125,13 +125,12 @@ float compute_shadow_factor(vec4 light_space_pos, uint indexSpotLight, vec3 surf
 	vec2 texel = 1.0 / vec2(textureSize(shadowMap[indexSpotLight], 0));
     float shadow = 0.0;
 
-    for (int x = -1; x <= 1; x++) {
-        for (int y = -1; y <= 1; y++) {
-            shadow += texture(shadowMap[indexSpotLight], vec3(shadowUV.xy + vec2(x, y) * texel, depth));
-        }
-    }
+	shadow += texture(shadowMap[indexSpotLight], vec3(shadowUV.xy + vec2(0.5, 0.5) * texel, depth));
+	shadow += texture(shadowMap[indexSpotLight], vec3(shadowUV.xy + vec2(0.5, -0.5) * texel, depth));
+	shadow += texture(shadowMap[indexSpotLight], vec3(shadowUV.xy + vec2(-0.5, 0.5) * texel, depth));
+	shadow += texture(shadowMap[indexSpotLight], vec3(shadowUV.xy + vec2(-0.5, -0.5) * texel, depth));
 
-    return shadow / 9.0;
+    return shadow / 4.0;
 }
 
 // Perturb normal with the normal map, tangent frame built from screen space derivatives

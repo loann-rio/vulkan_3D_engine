@@ -315,7 +315,7 @@ public:
 	void debugUI(); 
 
 	std::vector<ModelManager::ModelID> lodModelAssets;
-	ModelManager::ModelID getCurrentLODModelAsset(glm::mat4 transform, glm::vec3 camPos, float viewH, float fov) const;
+	ModelManager::ModelID getCurrentLODModelAsset(glm::mat4 transform, glm::vec3 camPos, float viewH, float fov, bool reduceQuality = false) const;
 
 	bool show = true;
 

@@ -317,7 +317,7 @@ void PassTarget::createDepthTargetTexture(uint32_t imageCount, VkFormat format)
         samplerInfo.borderColor = VK_BORDER_COLOR_INT_OPAQUE_BLACK;
         samplerInfo.unnormalizedCoordinates = VK_FALSE;
         samplerInfo.compareEnable = VK_TRUE;
-        samplerInfo.compareOp = VK_COMPARE_OP_LESS;
+        samplerInfo.compareOp = VK_COMPARE_OP_LESS_OR_EQUAL;
 
         samplerInfo.mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
         samplerInfo.mipLodBias = 0.0f;

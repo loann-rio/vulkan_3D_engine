@@ -103,10 +103,9 @@ void Engine::run()
             for (auto lightObj : spotLigths) {
                 if (lightObj->transform.color.w != 0)
                     spotLightUbo.spotLight[i++] = lightObj->getSpotLightInfo(true);
-
-                lightObj->camera->updateFrustrumPlanes();
-                frustrumPlanesList.push_back(lightObj->getFrustumPlanes());
-                if (i >= DepthPass::MAX_DEPTH_RENDER_COUNT) break;
+                    lightObj->camera->updateFrustrumPlanes();
+                    frustrumPlanesList.push_back(lightObj->getFrustumPlanes());
+                    if (i >= DepthPass::MAX_DEPTH_RENDER_COUNT) break;
             }
             spotLightUbo.numLights = i;
 

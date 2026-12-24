@@ -300,7 +300,7 @@ void GameObjectModel::debugUI()
 	ImGui::Checkbox("show", &show);
 }
 
-ModelManager::ModelID GameObjectModel::getCurrentLODModelAsset(glm::mat4 transform, glm::vec3 camPos, float viewH, float fov) const
+ModelManager::ModelID GameObjectModel::getCurrentLODModelAsset(glm::mat4 transform, glm::vec3 camPos, float viewH, float fov, bool reduceQuality) const
 {
     if (lodModelAssets.empty()) return 0;
 
@@ -313,7 +313,12 @@ ModelManager::ModelID GameObjectModel::getCurrentLODModelAsset(glm::mat4 transfo
     float projR = (aabb.Radius() * viewH) / (2.0f * dist * tan(0.5f * fov));
     float coverage = std::clamp(projR / viewH, 0.0001f, 1.0f);
 
-    int lod = std::clamp((int)std::log2(0.25f / coverage), 0, (int)lodModelAssets.size() - 1);
+    int lod;
+    if (reduceQuality) {
+        lod = std::clamp((int)std::log2(0.25f / coverage) + 1 , 0, (int)lodModelAssets.size() - 1);
+    } else {
+        lod = std::clamp((int)std::log2(0.25f / coverage), 0, (int)lodModelAssets.size() - 1);
+    }
 
     return lodModelAssets[lod];
 }
